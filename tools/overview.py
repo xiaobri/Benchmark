@@ -1,33 +1,19 @@
 """Benchmark overview and empirical ranking plots in publication units."""
 from __future__ import annotations
 
-import matplotlib as mpl
-mpl.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
+from figure_style import COLORS, INK, MARKS, META, MUTED, PAPER, RULE, RUST, mpl, paper_figure, plt
 from input_controls import STEPS
 from study import FAMILIES, HOSPITALS, LABELS, MACRO, SOURCE, Study, ranks, spearman
-from transfer import FIVE, ROOT, SITES, check, read
-
-PAPER = ROOT / "paper"
-INK, MUTED, RULE = "#182B3D", "#435871", "#DBE3EA"
-COLORS = ("#D1531E", "#00796D", "#2469B5", "#815094")
-MARKS = ("o", "^", "D", "s")
-TEAL, RUST, BLUE = COLORS[1], COLORS[0], COLORS[2]
-META = {"CreationDate": None, "ModDate": None}
-mpl.rcParams.update({"pdf.fonttype": 42, "font.family": "DejaVu Sans", "font.size": 8,
-                     "axes.labelcolor": INK, "text.color": INK, "axes.spines.top": False,
-                     "axes.spines.right": False, "axes.edgecolor": "#8599A7", "axes.linewidth": .6,
-                     "axes.axisbelow": True, "xtick.color": MUTED, "ytick.color": MUTED,
-                     "xtick.major.size": 2.5, "ytick.major.size": 2.5,
-                     "xtick.major.width": .6, "ytick.major.width": .6})
+from transfer import FIVE, SITES, check, read
 
 
 def title(fig: plt.Figure, x: float, y: float, heading: str) -> None:
-    fig.text(x, y, heading, fontweight="bold", fontsize=9.2, ha="left", va="top")
+    fig.text(x, y, heading, fontweight="bold", fontsize=10, ha="left", va="top")
 
 
 def legend(fig: plt.Figure, bench: Study, y: float) -> None:
@@ -39,11 +25,11 @@ def legend(fig: plt.Figure, bench: Study, y: float) -> None:
                                   label=f"{family} ({count})"))
     fig.legend(handles=handles, ncol=len(handles), frameon=False, loc="center",
                bbox_to_anchor=(.5, y), handlelength=1.2, handletextpad=.39, columnspacing=1.1,
-               fontsize=7.45, borderpad=0)
+               fontsize=8.65, borderpad=0)
 
 
 def site_ranks(bench: Study) -> None:
-    fig = plt.figure(figsize=(6.75, 3.08))
+    fig = paper_figure(figsize=(6.75, 3.08))
     legend(fig, bench, .949)
     left = fig.add_axes([.075, .156, .89, .725])
     steps = np.arange(len(HOSPITALS))
@@ -74,16 +60,16 @@ def site_ranks(bench: Study) -> None:
     for j, h in enumerate(HOSPITALS):
         rho = spearman(bench.column(SOURCE), bench.column(h))
         left.text(j, -.145, f"{rho:.2f}" if j else "ρ", transform=left.get_xaxis_transform(),
-                  ha="center", va="center", fontsize=8, fontweight="bold",
+                  ha="center", va="center", fontsize=9, fontweight="bold",
                   color=RUST if rho < .75 else MUTED)
     fig.savefig(PAPER / "site_ranks.pdf", metadata=META)
     plt.close(fig)
 
 
 def rank_comparison(bench: Study) -> None:
-    fig = plt.figure(figsize=(6.75, 2.50))
-    title(fig, .003, .991, "(a)  From Xiehe to four hospitals")
-    title(fig, .476, .991, "(b)  Which image backbone ranks first?")
+    fig = paper_figure(figsize=(6.75, 2.50))
+    title(fig, .003, .978, "(a)  From Xiehe to four hospitals")
+    title(fig, .476, .978, "(b)  Which image backbone ranks first?")
     ax = fig.add_axes([.076, .186, .337, .683])
     ax.set(xlim=(0, 71), ylim=(0, 42), xticks=[0, 20, 40, 60], yticks=range(0, 50, 10))
     ax.grid(lw=.5, color=RULE)
@@ -91,7 +77,7 @@ def rank_comparison(bench: Study) -> None:
     ax.set_ylabel("Four-site F1 (%)", labelpad=2)
     x, y = bench.column(SOURCE), bench.column(MACRO)
     ax.plot([0, 76], [0, 38], lw=.8, color=MUTED, ls=(0, (3, 2)))
-    ax.text(.963, .18, "½ Xiehe F1", transform=ax.transAxes, ha="right", color=MUTED, fontsize=7.4)
+    ax.text(.963, .18, "½ Xiehe F1", transform=ax.transAxes, ha="right", color=MUTED, fontsize=8.5)
     ax.plot([.593, .665], [.205, .205], lw=.85, color=MUTED, ls=(0, (3, 2)), transform=ax.transAxes)
     ax.text(.96, .05, f"ρ = {spearman(x, y):.2f}", transform=ax.transAxes, ha="right", fontsize=8.5)
     for j, (family, color, mark) in enumerate(zip(FAMILIES, COLORS, MARKS)):
@@ -101,7 +87,7 @@ def rank_comparison(bench: Study) -> None:
         ax.plot(.043, .928 - .094*j, marker=mark, ms=4.5, mfc=color, mec="white",
                 mew=.3, transform=ax.transAxes, clip_on=False)
         ax.text(.092, .928 - .094*j, f"{family} ({len(members)})", va="center",
-                transform=ax.transAxes, fontsize=7.45, bbox=dict(fc="white", ec="none", pad=.2))
+                transform=ax.transAxes, fontsize=8.65, bbox=dict(fc="white", ec="none", pad=.2))
     track = fig.add_axes([.47, .055, .53, .767])
     track.set(xlim=(0, 1), ylim=(11.7, .3))
     track.axis("off")
@@ -112,7 +98,7 @@ def rank_comparison(bench: Study) -> None:
     for p, label, align in [(.018, "Backbone", "left"), (.454, "Xiehe", "right"),
                             (.628, "Rank", "center"), (.989, "Four sites", "right")]:
         track.text(p, 1.025, label, ha=align, transform=track.transAxes,
-                   fontsize=8, fontweight="bold", va="bottom")
+                   fontsize=9, fontweight="bold", va="bottom")
     track.axhline(.37, color=MUTED, lw=.68)
     track.axhline(11.62, color=MUTED, lw=.68)
     for i, m in enumerate(models, 1):
@@ -121,10 +107,10 @@ def rank_comparison(bench: Study) -> None:
         color = colors.get(m, MUTED)
         weight = "bold" if m in colors else "normal"
         track.text(.018, i, bench.meta[m]["label"], va="center", color=color,
-                   fontsize=7.7, fontweight=weight)
+                   fontsize=8.65, fontweight=weight)
         for px, py, score in [(.454, i, x[m]), (.978, j, y[m])]:
             track.text(px, py, f"{score*100:.2f}", ha="right", va="center",
-                       color=color, fontweight=weight, fontsize=7.7)
+                       color=color, fontweight=weight, fontsize=8.65)
         t = np.linspace(0, 1, 100)
         z = 4 if m in colors else 2
         line = colors.get(m, "#9EB0BF")
@@ -138,8 +124,7 @@ def rank_comparison(bench: Study) -> None:
 
 PAIR = ("efficientnet_v2_s", "cbramod")
 INTERVENTIONS = ("joint_shift", *(f"partial_{k}" for k in STEPS), "separate_shifts")
-PAIR_INKS = ("#B94817", "#175BA8")
-GRAPHITE = "#24374C"
+PAIR_INKS = ("#9F4123", "#175788")
 
 
 def timing_profiles() -> np.ndarray:
@@ -151,93 +136,82 @@ def timing_profiles() -> np.ndarray:
     return 100 * values
 
 
-def traces(ax: plt.Axes, center: float, top: float, mode: int) -> None:
-    """Identical periodic signals with different phase offsets, entirely synthetic."""
-    t = np.arange(320) / 320
-    width = 73.
-    offsets = ((.17, .17, .17), (.17, -.13, .17), (.17, -.13, .47))[mode]
-    for j, offset in enumerate(offsets):
-        peak = .32 + offset
-        u = 2 * np.pi * (t - offset)
-        base = (.87*np.sin(7*u + 2*j) + .61*np.cos(13*u+j)
-                + .4*np.sin(22*u+.2*j) + .48*np.sin(3*u-.5*j))
-        z = (t - peak) / .024
-        pulse = (1 - z*z) * np.exp(-.5*z*z)
-        y = top - 10*j
-        ax.add_patch(Rectangle((center + width*(peak-.57), y-4.95), width*.14, 10,
-                               facecolor="#DAD6F8", lw=0))
-        ax.plot(center + width*(t-.5), y + base*.72 + pulse*(4.4-.2*j),
-                color="#4E4C90", lw=.8, solid_capstyle="round")
+def site_reversals(scores: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Order hospitals by the first observed reversal, then by the preceding gap."""
+    gaps = (scores[0] - scores[1]).mean(axis=-1)
+    # A single step is only warranted if the sign changes exactly once at each site.
+    check(np.all(gaps[:, 0] > 0) and np.all(gaps[:, -1] < 0), "timing endpoints")
+    check(np.all(gaps != 0) and np.all(np.diff(np.sign(gaps), axis=1) <= 0), "timing reversal")
+    first = np.argmax(gaps < 0, axis=1)
+    prior = gaps[np.arange(len(gaps)), first - 1]
+    order = np.lexsort((prior, first))
+    return order, np.vstack([gaps[order], gaps.mean(axis=0)]), first[order]
 
 
+def mean_curve(ax: plt.Axes, bench: Study, scores: np.ndarray, levels: np.ndarray) -> None:
+    per_seed = scores.mean(axis=1)
+    ax.set(xlim=(-.35, 18.35), ylim=(73.5, 86.2), xticks=levels,
+           yticks=range(74, 87, 2))
+    ax.set_ylabel("AUROC (%)", labelpad=2.6)
+    ax.set_xlabel("Independently shifted leads", labelpad=3.2)
+    ax.grid(axis="y", color=RULE, lw=.42)
+    for i, (col, marker) in enumerate(zip(PAIR_INKS, ("o", "s"))):
+        y = per_seed[i].mean(axis=-1)
+        sd = per_seed[i].std(axis=-1, ddof=1)
+        check(np.all(y - sd >= ax.get_ylim()[0]) and np.all(y + sd <= ax.get_ylim()[1]),
+              "mean curve bounds")
+        ax.fill_between(levels, y - sd, y + sd, color=col, alpha=.115, lw=0, zorder=0)
+        ax.plot(levels, y, color=col, lw=1.55, marker=marker, ms=3.95 if not i else 3.55,
+                mfc=col if not i else "white", mec=col, mew=1.1, solid_capstyle="round")
+        x, label_y = (2.05, 85.35) if not i else (12.4, 81.55)
+        ax.text(x, label_y, bench.meta[PAIR[i]]["label"], color=col, weight="bold",
+                fontsize=8.5, va="center")
+        ax.text(18.85, y[-1], f"{y[-1]:.2f}", ha="left", va="center", color=col, fontsize=8.25)
+
+
+def site_matrix(ax: plt.Axes, scores: np.ndarray, levels: np.ndarray) -> None:
+    order, data, first = site_reversals(scores)
+    n = len(order)
+    colors = [(0, "#153E64"), (.32, "#8BB2CE"), (.5, "#FBFAF6"),
+              (.68, "#E09A74"), (1, "#782C1A")]
+    cm = LinearSegmentedColormap.from_list("gap", colors)
+    norm = Normalize(vmin=-15, vmax=15)
+    check(abs(data).max() <= 15, "AUROC gap color scale")
+    ax.set(xlim=(-.5, len(levels) - .5), ylim=(n + .5, -.5))
+    ax.set_yticks(range(n + 1), [LABELS[SITES[i]] for i in order] + ["Mean"])
+    ax.set_xticks(range(len(levels)), levels)
+    ax.spines[:].set_visible(False)
+    ax.tick_params(length=0, pad=3.6)
+    ax.tick_params(axis="x", pad=6.0)
+    ax.get_yticklabels()[-1].set_weight("bold")
+    ax.set_xlabel("Independently shifted leads", labelpad=3.2)
+    ax.axhline(n - .5, color="white", lw=2.6)
+    for i in range(1, n):
+        ax.axhline(i - .5, lw=1, c="white")
+    for j in range(1, len(levels)):
+        ax.axvline(j - .5, lw=.6, c="white")
+    # Trace cell edges rather than estimating a crossing between measured doses.
+    ax.plot(np.repeat(first - .5, 2), np.repeat(np.arange(n + 1) - .5, 2)[1:-1],
+            color="#423D39", lw=.88, solid_capstyle="butt", solid_joinstyle="miter")
+    for (i, j), gap in np.ndenumerate(data):
+        ax.add_patch(Rectangle((j - .5, i - .5), 1, 1, facecolor=cm(norm(gap)),
+                               edgecolor="none", zorder=0))
+        value = format(gap, "+.2f" if i == n else "+.1f").replace("-", "−")
+        ax.text(j, i, value, ha="center", va="center", fontsize=7.95 if i == n else 8.15,
+                weight="bold" if i == n else "normal", color="white" if abs(gap) > 8.5 else INK)
+
+
+@mpl.rc_context({"font.family": "Liberation Sans", "font.size": 8.3})
 def overview(bench: Study) -> None:
-    """Aligned lead perturbations, the paired ranking reversal and its site detail."""
-    width, height = 486, 168
-    fig = plt.figure(figsize=(width/72, height/72))
-    ax = fig.add_axes([0, 0, 1, 1], xlim=(0, width), ylim=(0, height))
-    ax.axis("off")
+    """Use direct labels on the curves and the same model colors for signed gaps."""
     scores = timing_profiles()
-    means = scores.mean(axis=(1, 3))
     levels = np.array([0, *STEPS, 18])
-    xs = 46 + levels * 11.7
-    spread = scores.mean(axis=1).std(axis=-1, ddof=1)
-
-    def label(x: float, y: float, s: str, size: float = 8.1, color: str = GRAPHITE,
-              align: str = "center", bold: bool = False, **kwargs) -> None:
-        ax.text(x, y, s, va="center", ha=align, fontsize=size, color=color,
-                weight="bold" if bold else "normal", **kwargs)
-
-    label(1, 161, "a   Mean AUROC (%)", 9.3, INK, "left", True)
-    label(306, 161, "b   AUROC gap by hospital", 9.3, INK, "left", True)
-    for i, (x, mark, col) in enumerate(zip((136, 237), ("o", "s"), PAIR_INKS)):
-        ax.plot([x-8, x+8], [161]*2, color=col, lw=1.7)
-        ax.plot(x, 161, marker=mark, color=col, ms=5.3, mec="white", mew=.7)
-        label(x+12, 161, bench.meta[PAIR[i]]["label"], 7.9, col, "left", True)
-    for i, x in enumerate(xs[[0, 4, -1]]):
-        traces(ax, x, 143, i)
-        ax.plot([x, x], [33, 115], c="#C1C8DC", lw=.55, ls=(0, (2.5, 3.)), zorder=-3)
-
-    def y_pos(value: float) -> float:
-        return 38 + (value-75)*6.
-
-    for tick in (75, 80, 85):
-        y = y_pos(tick)
-        label(18, y, str(tick), 7.6, MUTED, "right")
-        ax.plot([23, 258], [y]*2, color=RULE, lw=.52, zorder=-5)
-    for tick in range(0, 19, 3):
-        x = 46 + tick*11.7
-        label(x, 20, str(tick), 7.7, MUTED)
-        ax.plot([x]*2, [26, 29], color="#8799AC", lw=.55)
-    ax.plot([23, 258], [29]*2, color="#9DABBC", lw=.63)
-    label(150, 5, "Number of leads shifted independently", 8.25)
-    for i, (shape, col) in enumerate(zip(("o", "s"), PAIR_INKS)):
-        y = y_pos(means[i])
-        ax.fill_between(xs, y_pos(means[i] - spread[i]), y_pos(means[i] + spread[i]),
-                        color=col, alpha=.13, lw=0, zorder=-2)
-        ax.plot(xs, y, color=col, marker=shape, lw=1.8, ms=5.6 if i == 0 else 4.35,
-                mec="white", mew=.65, zorder=3)
-        label(262, y[-1], f"{means[i, -1]:.2f}", 8.2, col, "left", True)
-    ax.plot([298]*2, [2, 166], color="#D3DDE5", lw=.65)
-    label(306, 144, "EfficientNetV2-S − CBraMod (pp)", 8.25, MUTED, "left")
-    start, end = 365, 460
-    gap = (scores[0] - scores[1]).mean(axis=-1)
-    for x, s in ((start, "Together"), (end, "Separate")):
-        label(x, 124, s, 8.15, INK, bold=True)
-    for i, h in enumerate(SITES):
-        y = 104 - 26*i
-        label(306, y, LABELS[h], 8.15, INK, "left")
-        xx = start + 19 + levels * (end-start-39)/18
-        yy = y + gap[i] * .83 + 2.8
-        baseline = y + 2.8
-        ax.plot([xx[0]-1, xx[-1]+1], [baseline]*2, c="#A6B4C2", lw=.6, ls=(0, (2, 2)))
-        ax.plot(xx, yy, c="#51647F", lw=1.1, solid_joinstyle="round")
-        ax.plot(xx[0], yy[0], marker="o", ms=4.6, mfc=PAIR_INKS[0], mec="white", mew=.6)
-        ax.plot(xx[-1], yy[-1], marker="s", ms=4.4, mfc=PAIR_INKS[1], mec="white", mew=.6)
-        for x, j, color in ((start, 0, PAIR_INKS[0]), (end, -1, PAIR_INKS[1])):
-            label(x, y, f"{gap[i,j]:+.2f}".replace("-", "−"), 9, color, bold=True)
-        if i != 3:
-            ax.plot([306, 485], [y-13]*2, c=RULE, lw=.53)
-    label(396, 5, "Dashed lines mark equal AUROC", 7.55, MUTED)
+    fig = plt.figure(figsize=(6.75, 2.24))
+    fig.text(.002, .984, "(a)   Four-hospital mean AUROC", fontsize=9.45, weight="bold", va="top")
+    fig.text(.490, .984, "(b)   EfficientNetV2-S − CBraMod (AUROC points)",
+             fontsize=9.45, weight="bold", va="top")
+    mean_curve(fig.add_axes([.059, .203, .355, .652]), bench, scores, levels)
+    site_matrix(fig.add_axes([.565, .203, .431, .652]), scores, levels)
     fig.savefig(PAPER / "overview.pdf", metadata=META)
     fig.savefig(PAPER / "overview.png", dpi=320)
     plt.close(fig)

@@ -59,11 +59,15 @@ Fine-tuning increases mean external F1 in **30 of 30 encoder–seed pairs**. Omi
 
 ### Figure design
 
-Figure 1 pairs an input intervention with its measured effect, following the research-question and findings layout in the [top-conference figure gallery](https://github.com/qwdwqfwq/topconf-paper-figure-gallery/blob/main/images/icml/final/icml2026-0099.jpg). The small waveforms are schematic. Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this benchmark.
+Figure 1 pairs the four-hospital mean curves with the AUROC difference at each hospital for all eight shift settings. The stepped line marks the first tested setting where CBraMod overtakes EfficientNetV2-S. This happens with 3 independently shifted leads at Qilu, 6 at Chifeng and 12 at both Tiantan and Xi’an.
+
+Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this benchmark.
 
 ## Verify or rebuild
 
 Run these commands from the repository root with Python 3.10. The first three checks use the standard library. NumPy and Matplotlib are needed for the tests and plots.
+
+The published PDFs embed their fonts. To regenerate the figures, install Liberation Sans for Figure 1 and [Times New Roman](https://learn.microsoft.com/en-us/typography/font-list/times-new-roman) for Figures 2–13, both in regular and bold. You can also point `TNR_FONT_DIR` to a directory containing the two Times New Roman font files.
 
 ```bash
 python3 tools/transfer.py
@@ -77,7 +81,7 @@ python3 tools/gaps.py --write
 python3 tools/transfer_figures.py
 ```
 
-To compile the preprint and check both main tables, the Chifeng sensitivity analysis and the three diagnostic tables against the aggregate records, install Tectonic and Poppler's `pdftotext`, then run
+The PDF check verifies the 40 differences in Figure 1, the embedded figure fonts, both main tables, the Chifeng sensitivity analysis and the three diagnostic tables. Install Tectonic and Poppler's `pdftotext` and `pdffonts`, then run
 
 ```bash
 (cd paper && tectonic main.tex)

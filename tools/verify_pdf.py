@@ -1,9 +1,10 @@
-"""Compare the published tables with the per-epoch and per-hospital records."""
+"""Verify published tables, timing differences and embedded figure typefaces."""
 from __future__ import annotations
 
 import re
 import subprocess
 import unicodedata
+from pathlib import Path
 from statistics import mean, stdev
 
 from gaps import paper_tables
@@ -78,10 +79,47 @@ def verify_diagnostics(pages: list[str]) -> int:
     return count
 
 
+def verify_timing_matrix(first_page: str) -> None:
+    """Check all printed gaps independently of the plotting array and row sort."""
+    controls = {(r["model"], r["site"], r["condition"]): r for r in read("input_controls")}
+    conditions = ["joint_shift", *(f"partial_{i}" for i in (1, 3, 6, 9, 12, 15)), "separate_shifts"]
+    for label, site in (("Qilu", "qilu"), ("Chifeng", "chifeng"), ("Tiantan", "tiantan"),
+                        ("Xi’an", "xian"), ("Mean", "")):
+        def gap(condition: str) -> float:
+            return 100 * mean(float(controls["efficientnet_v2_s", h, condition][f"seed{s}"])
+                              - float(controls["cbramod", h, condition][f"seed{s}"])
+                              for h in ([site] if site else SITES) for s in FIVE)
+        numbers = [format(gap(k), "+.1f" if site else "+.2f") for k in conditions]
+        check(any(label in line and re.findall(r"[+-]\d+\.\d+", line.replace("−", "-")) == numbers
+                  for line in first_page.splitlines()), ("Figure 1", label))
+
+
+def embedded_fonts(path: Path) -> set[str]:
+    records = subprocess.check_output(["pdffonts", str(path)], text=True).splitlines()[2:]
+    check(records and all(row.split()[-5] == "yes" for row in records), (path.name, "embedding"))
+    return {row.split()[0].split("+")[-1] for row in records}
+
+
+def verify_figure_fonts() -> None:
+    paper = ROOT / "paper"
+    linked = {m for path in paper.glob("*.tex")
+              for m in re.findall(r"\\includegraphics(?:\[[^]]*\])?\{([^}]+\.pdf)\}", path.read_text())}
+    check(len(linked) == 13 and "overview.pdf" in linked, "figure inventory")
+    roman = {"TimesNewRomanPSMT", "TimesNewRomanPS-BoldMT"}
+    for name in sorted(linked - {"overview.pdf"}):
+        check(embedded_fonts(paper / name) == roman, (name, "Times New Roman"))
+    main_fonts = embedded_fonts(paper / "main.pdf")
+    check(roman <= main_fonts and embedded_fonts(paper / "overview.pdf") <= main_fonts,
+          "compiled figure fonts")
+
+
 def main() -> None:
     content = subprocess.check_output(
         ["pdftotext", "-layout", str(ROOT / "paper/main.pdf"), "-"], text=True, encoding="utf-8")
     pages = unicodedata.normalize("NFKC", content).split("\f")
+    verify_timing_matrix(pages[0])
+    verify_figure_fonts()
+    print("Verified 40 Figure 1 differences and embedded Times New Roman in Figures 2–13.")
     summary, details = expected()
     roster = {m["model"]: m for m in read("models")}
     families = list(dict.fromkeys(r["family"] for r in roster.values()))

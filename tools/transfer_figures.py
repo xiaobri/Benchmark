@@ -3,26 +3,28 @@ from __future__ import annotations
 
 from statistics import mean, stdev
 
-from overview import (BLUE, COLORS, INK, MARKS, META, MUTED, PAPER, RULE,
-                      RUST, TEAL, legend, np, overview, plt, rank_comparison, site_ranks, title)
+import numpy as np
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+
 from boxplots import boxplots
+from figure_style import BLUE, COLORS, INK, MARKS, META, MUTED, PAPER, RULE, RUST, TEAL, paper_figure, plt
+from overview import legend, overview, rank_comparison, site_ranks, title
 from radars import radars
 from study import FAMILIES, FINE, HOSPITALS, LABELS, MACRO, SOURCE, Study, spearman
 from transfer import FIVE, SITES, SITENAMES, read
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
 
 def heatmap(ax: plt.Axes, values: list, row_names: list, columns: list, scale: tuple,
             fmt: str, separator: int = 0) -> None:
     data = np.asarray(values)
-    cmap = LinearSegmentedColormap.from_list("heat", ["#AB3812", "#F5BC92", "#FFFBF5",
-                                                     "#87D2C3", "#006765"])
+    cmap = LinearSegmentedColormap.from_list("heat", ["#9E3D1E", "#E9B394", "#FBFAF8",
+                                                     "#9DC7BE", "#185C55"])
     norm = TwoSlopeNorm(vmin=scale[0], vcenter=0., vmax=scale[1])
     ax.imshow(data, cmap=cmap, norm=norm, interpolation="none", aspect="auto")
     ax.spines[:].set_visible(False)
     ax.set_xticks(range(len(columns)), columns)
     ax.set_yticks(range(len(row_names)), row_names)
-    ax.tick_params(length=0, pad=3, labelsize=7.5)
+    ax.tick_params(length=0, pad=3, labelsize=8.65)
     ax.xaxis.tick_top()
     for i in range(1, len(columns)):
         ax.axvline(i - .5, color="white", lw=2.4 if i == separator else 1)
@@ -30,12 +32,12 @@ def heatmap(ax: plt.Axes, values: list, row_names: list, columns: list, scale: t
         ax.axhline(j - .5, color="white", lw=1.2)
     for (i, j), val in np.ndenumerate(data):
         ax.text(j, i, format(val, fmt).replace("-", "−"), ha="center", va="center",
-                fontsize=7.8, color="white" if not .13 < norm(val) < .88 else INK,
+                fontsize=8.9, color="white" if not .13 < norm(val) < .88 else INK,
                 fontweight="bold" if j == len(columns)-1 else "normal")
 
 
 def stability(d: Study) -> None:
-    fig = plt.figure(figsize=(6.75, 2.07))
+    fig = paper_figure(figsize=(6.75, 2.07))
     legend(fig, d, .936)
     title(fig, .005, .823, "(a)  Agreement with Xiehe within each family")
     title(fig, .596, .823, "(b)  Hospital and seed variation")
@@ -45,7 +47,7 @@ def stability(d: Study) -> None:
     rho = [[spearman(d.column(SOURCE, family=f), d.column(h, family=f))
             for h in (*SITES, MACRO)] for f in families]
     heatmap(a, rho, families, [*SITENAMES, "Mean"], (-1., 1.), ".2f", 4)
-    a.text(.5, -.179, "Spearman ρ for F1 rank", ha="center", transform=a.transAxes, fontsize=8)
+    a.text(.5, -.179, "Spearman ρ for F1 rank", ha="center", transform=a.transAxes, fontsize=9)
     for m in d.models:
         site = stdev(d.average(m, h) for h in SITES) * 100
         seed = mean(stdev(d.scores(m, h)) for h in SITES) * 100
@@ -61,9 +63,9 @@ def stability(d: Study) -> None:
 
 
 def adaptation(d: Study) -> None:
-    fig = plt.figure(figsize=(6.75, 1.99))
-    title(fig, .005, .987, "(a)  F1 change after fine-tuning")
-    title(fig, .56, .987, "(b)  AUROC change after fine-tuning")
+    fig = paper_figure(figsize=(6.75, 1.99))
+    title(fig, .005, .973, "(a)  F1 change after fine-tuning")
+    title(fig, .56, .973, "(b)  AUROC change after fine-tuning")
     for j, metric in enumerate(("f1", "auroc")):
         a = fig.add_axes([.133 if not j else .56, .025, .405 if not j else .434, .752])
         values = [[100 * mean(d.delta(m, "probe_" + m, h, metric)) for h in HOSPITALS] for m in FINE]
@@ -74,16 +76,16 @@ def adaptation(d: Study) -> None:
 
 
 def intervals(d: Study) -> None:
-    fig = plt.figure(figsize=(6.75, 2.07))
+    fig = paper_figure(figsize=(6.75, 2.07))
     pairs = [("densenet121", "efficientnet_v2_s", "DenseNet-121 − EfficientNetV2-S"),
              ("cbramod", "brainpro", "CBraMod − BrainPro")]
     for j, (a, b, name) in enumerate(pairs):
-        title(fig, .002 + j * .52, .993, f"({'ab'[j]})  {name}")
+        title(fig, .002 + j * .52, .974, f"({'ab'[j]})  {name}")
         ax = fig.add_axes([.092 + j * .515, .235, .327, .625])
         ax.set(ylim=(4.5, -.5), yticks=range(5), yticklabels=[*SITENAMES, "Mean"])
         ax.tick_params(axis="y", length=0)
         ax.spines["left"].set_visible(False)
-        ax.axhspan(3.53, 4.5, color="#EDF5F8", zorder=-1)
+        ax.axhspan(3.53, 4.5, color="#F0F2F2", zorder=-1)
         ax.axvline(0, lw=.9, c=INK)
         ax.grid(axis="x", color=RULE, lw=.5)
         for i, h in enumerate((*SITES, MACRO)):
@@ -96,7 +98,7 @@ def intervals(d: Study) -> None:
             ax.plot(center, i, "D", mfc=color, mec="white", mew=.6, ms=5.4)
             ax.text(1.035, i, f"{center:+.2f}".replace("-", "−"), ha="left", va="center",
                     transform=ax.get_yaxis_transform(), fontweight="bold" if i == 4 else "normal")
-        ax.locator_params(axis="x", nbins=5, integer=True)
+        ax.set_xticks(range(-5 if not j else 0, 16, 5))
         ax.margins(x=.065)
         ax.set_xlabel("Paired difference in F1 points", labelpad=2)
     fig.savefig(PAPER / "uncertainty.pdf", metadata=META)
@@ -104,7 +106,7 @@ def intervals(d: Study) -> None:
 
 
 def burden(d: Study) -> None:
-    fig = plt.figure(figsize=(6.75, 2.32))
+    fig = paper_figure(figsize=(6.75, 2.32))
     legend(fig, d, .939)
     title(fig, .004, .844, "(a)  Scores at observed and common prevalence")
     title(fig, .614, .844, "(b)  False positives at each site")
@@ -148,31 +150,31 @@ def rank_stability(d: Study) -> None:
     rows = {(r["model"], r["site"]): r for r in read("recording_ranks")}
     source = d.column(SOURCE)
     pool = sorted(source, key=source.get, reverse=True)[:8]
-    fig = plt.figure(figsize=(6.75, 2.35))
-    title(fig, .005, .99, "(a)  Frequency of ranking in the top five (%)")
-    title(fig, .626, .99, "(b)  Four-site F1 rank")
+    fig = paper_figure(figsize=(6.75, 2.35))
+    title(fig, .005, .976, "(a)  Frequency of ranking in the top five (%)")
+    title(fig, .626, .976, "(b)  Four-site F1 rank")
     ax = fig.add_axes([.173, .063, .415, .727])
     labels = [d.meta[m]["label"] for m in pool]
     matrix = [[100 * float(rows[m, h]["top5"]) for h in (*SITES, MACRO)] for m in pool]
-    cmap = LinearSegmentedColormap.from_list("share", ["#F6F8FA", "#93DBCC", "#005F5F"])
+    cmap = LinearSegmentedColormap.from_list("share", ["#F7F8F8", "#A3C9BE", "#185C55"])
     ax.imshow(matrix, cmap=cmap, vmin=0., vmax=100., aspect="auto", interpolation="none")
     for (i, j), x in np.ndenumerate(matrix):
         ax.text(j, i, f"{x:.1f}", color="white" if x >= 76 else INK, va="center", ha="center",
-                fontweight="bold" if j == 4 else "normal", fontsize=7.6)
+                fontweight="bold" if j == 4 else "normal", fontsize=8.85)
     for j in range(1, 5):
         ax.axvline(j - .5, color="white", lw=2.5 if j == 4 else 1)
     for i in range(1, len(pool)):
         ax.axhline(i - .5, color="white", lw=1)
     ax.set_xticks(range(5), [*SITENAMES, "Mean"])
     ax.set_yticks(range(len(labels)), labels)
-    ax.tick_params(length=0, pad=2.3, labelsize=7.4)
+    ax.tick_params(length=0, pad=2.3, labelsize=8.5)
     ax.xaxis.tick_top()
     ax.spines[:].set_visible(False)
     a = fig.add_axes([.642, .063, .342, .727])
     right = int(np.ceil(max(float(rows[m, MACRO]["p975"]) for m in pool)))
     a.set(xlim=(.5, right+.5), ylim=(len(labels)-.5, -.5), xticks=range(1, right+1), yticks=[])
     a.xaxis.tick_top()
-    a.tick_params(length=0, pad=2.3, labelsize=7.4)
+    a.tick_params(length=0, pad=2.3, labelsize=8.5)
     a.spines[:].set_visible(False)
     a.grid(axis="x", color=RULE, lw=.55)
     a.axvline(5.5, color=MUTED, ls=(0, (3, 2)), lw=.6)

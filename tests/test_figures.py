@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 from statistics import mean
 
-from overview import INTERVENTIONS, PAIR, timing_profiles
+from overview import INTERVENTIONS, PAIR, site_reversals, timing_profiles
 from radars import AXES, LIMITS, profiles
 from study import FINE, MACRO, Study
 from transfer import FIVE, SITES, read
@@ -30,6 +30,22 @@ class FigureTests(unittest.TestCase):
             self.assertTrue((averages[:, -1] < 0).all())
         for i, expected in ((0, 4.03), (3, .17), (4, -1.63), (7, -5.08)):
             self.assertEqual(round(float(gaps[:, i].mean()), 2), expected)
+
+    def test_stepped_boundary_tracks_observed_sign_changes(self) -> None:
+        scores = timing_profiles()
+        order, rows, first = site_reversals(scores)
+        levels = [0, 1, 3, 6, 9, 12, 15, 18]
+        self.assertEqual([SITES[i] for i in order], ["qilu", "chifeng", "tiantan", "xian"])
+        self.assertEqual([levels[k] for k in first], [3, 6, 12, 12])
+        for row, k in zip(rows[:-1], first):
+            self.assertTrue((row[:k] > 0).all())
+            self.assertTrue((row[k:] < 0).all())
+        for j, item in enumerate(rows[-1]):
+            self.assertAlmostEqual(item, mean(rows[:-1, j]))
+        # A second sign change at one hospital cannot be shown with one boundary.
+        scores[:, 0, 1, :] = scores[::-1, 0, 1, :].copy()
+        with self.assertRaisesRegex(ValueError, "timing reversal"):
+            site_reversals(scores)
 
     def test_radar_spokes_and_signed_labels(self) -> None:
         records = {(r["model"], r["site"], r["metric"]): r for r in read("distributions")}
