@@ -4,8 +4,9 @@ from __future__ import annotations
 from statistics import mean, stdev
 
 from overview import (BLUE, COLORS, INK, MARKS, META, MUTED, PAPER, RULE,
-                      RUST, TEAL, legend, np, overview, plt, site_ranks, title)
+                      RUST, TEAL, legend, np, overview, plt, rank_comparison, site_ranks, title)
 from boxplots import boxplots
+from radars import radars
 from study import FAMILIES, FINE, HOSPITALS, LABELS, MACRO, SOURCE, Study, spearman
 from transfer import FIVE, SITES, SITENAMES, read
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
@@ -187,5 +188,6 @@ def rank_stability(d: Study) -> None:
 
 if __name__ == "__main__":
     bench = Study()
-    for plot in (overview, boxplots, site_ranks, stability, burden, adaptation, intervals, rank_stability):
+    for plot in (overview, rank_comparison, boxplots, site_ranks, stability, burden, adaptation,
+                 intervals, rank_stability, radars):
         plot(bench)

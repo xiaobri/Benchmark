@@ -38,7 +38,48 @@ Chifeng & 0.73 & 1.46 & 28 & 35 & 16 & 6\\
 At Chifeng 35 configurations exceed constant-score AP, but only 28 exceed all-positive F1 (Table~\ref{tab:operating}). We retained all 22 site evaluations that flagged every window, including their original source thresholds.
 
 \clearpage
-\section{How stable are the rankings?}
+\section{Sensitivity to selection and evaluation choices}\label{app:audit}
+\subsection{Overlap and case mix}
+The input audit uses the first 2,000 samples of each of 19 channels with zero padding for shorter clips. We compare SHA-256 digests, then verify the bytes of all matches. No exact inputs match between external hospitals or against Xiehe validation. We retain the first copy of each Xi'an input. At Chifeng, five labels disagree with those of matching training windows. The affected directory includes 260 windows, 104 of them positive. Removing it also excludes 34 windows without an exact match.
+
+\paragraph{Potential exposure during training.}
+We reconstructed the sampled indices through each selected epoch using the original seeded sampler. All 195 runs drew at least one matching input, and 192 drew a match with a positive Chifeng label. The largest count in a run was 102 distinct matches. These counts exclude pretraining.
+
+At Chifeng, removing exact matches reverses two F1 comparisons (Table~\ref{tab:overlap}). DenseNet-121 overtakes ResNet-50, and CBraMod overtakes BrainPro. Both already lead their respective comparisons in AUROC on the full sample. Excluding the entire directory removes 104 positives, so the change in score cannot identify a memorization effect.
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Sensitivity to the Chifeng overlap rule.} Five-seed means (\%) for the three leading image backbones and two leading fine-tuned encoders by four-site F1. The same fitted models and thresholds score all three samples. The column groups retain 440, 351 and 336 positive windows, respectively. The last group gives the primary results.}
+\label{tab:overlap}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{All windows}&\multicolumn{2}{c}{Drop exact matches}&\multicolumn{2}{c}{Drop directory}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Configuration & F1 & AUROC & F1 & AUROC & F1 & AUROC\\
+\midrule
+DenseNet-121 & 35.06 & 92.98 & 21.43 & 91.38 & 18.47 & 91.01\\
+ResNet-50 & 35.70 & 86.14 & 16.31 & 82.76 & 11.12 & 82.00\\
+EfficientNetV2-S & 32.22 & 90.69 & 14.75 & 88.43 & 10.53 & 87.92\\
+\midrule
+CBraMod & 23.24 & 85.75 & 15.30 & 82.65 & 13.92 & 81.96\\
+BrainPro & 24.63 & 84.52 & 8.60 & 80.78 & 5.07 & 79.95\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Checkpoint search and hospital weighting}
+In 156 of 195 runs, the AP-selected epoch falls after epoch 20. Extending checkpoint selection from 20 to 30 epochs increases selected validation AP by 2.19 points on average. Over the same 30 epochs, maximizing F1 instead of AP would change 75 epoch choices and raise validation F1 by 0.18 points on average. These comparisons reuse validation histories. The external scores use only the AP-selected checkpoints.
+
+Pooling windows gives DenseNet-121 47.39\% F1 and ResNet-50 46.05\%. Qilu and Tiantan contribute 9,229 of the 10,069 positives. Equal hospital weights give the smaller sites greater influence and reduce both aggregate scores. DenseNet-121 still leads after omitting any one site, with three-site means ranging from 26.64\% without Qilu to 40.30\% without Chifeng.
+
+\subsection{Paired resampling and single-directory deletion}
+We sample recording directories with replacement within each site, using its original directory count \citep{field2007}. We use the same multiplicity for all windows in a directory across all configurations and seeds. We then sum confusion counts, compute F1 per seed and site, and average. We use 10,000 draws with positive windows at every site. Five Chifeng draws required replacement. We also delete each of the 225 directories individually. This targets sample composition conditional on the observed sites and fitted runs. The intervals exclude retraining variation. They are neither patient-level intervals nor simultaneous comparisons among 39 configurations.
+
+The four-site difference between DenseNet-121 and EfficientNetV2-S ranges from 1.79 to 5.71 points after single-directory deletions. At Chifeng, its paired bootstrap interval is $[2.12,11.41]$ points. At each other site the interval includes zero. Between CBraMod and BrainPro the Chifeng difference is 8.85 points with interval $[-2.58,12.98]$.
+
+\clearpage
+\section{How stable are the rankings?}\label{app:ranks}
 The source split defines the shortlist in Figure~\ref{fig:shortlist}. Each resample ranks all 39 configurations. We give ties their midrank and split available top-five places evenly across a tie at the boundary. Resampling uses the retained recording directories in each hospital. A draw with no positives in any one hospital is repeated for that hospital alone.
 
 \begin{figure}[ht]
@@ -56,6 +97,30 @@ The source split defines the shortlist in Figure~\ref{fig:shortlist}. Each resam
 \end{figure}
 
 The top three models by external F1 retain a top-five position in every four-site draw. Their ordering varies. DenseNet-121 has a median rank of one with a central 95\% range of one to two. ResNet-50 spans positions one to three and EfficientNetV2-S spans two to four. These summaries use the same sample as the paired contrasts in Figure~\ref{fig:intervals}.
+
+\clearpage
+\section{Supplementary model comparisons}
+\subsection{How does the order of the image backbones change?}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{rank_comparison.pdf}
+\caption{\textbf{Overall agreement and a within-family reversal.} Each point compares five-seed mean F1 at Xiehe with four-site mean F1. The dashed line marks half the source score. On the right, curves connect the same image backbone in the two rankings.}
+\label{fig:comparison}
+\end{figure}
+
+The association between Xiehe F1 and mean external F1 is strongest across widely separated configurations. The top five in Figure~\ref{fig:comparison} all use image backbones. Their internal order changes even though their membership does not. Holding out a seed for evaluation gives another view of the selection cost in Table~\ref{tab:choice}.
+
+\subsection{How much does each hospital contribute to adaptation gains?}\label{app:paired}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.93\linewidth]{adaptation.pdf}
+\caption{\textbf{Fine-tuning minus frozen probing.} Each cell gives the mean paired change in percentage points across five seeds. Warm cells indicate a loss. The last column weights the four external hospitals equally. LEAF uses two different initializations of the same architecture.}
+\label{fig:adapt}
+\end{figure}
+
+For each encoder and seed, we recompute the change in F1 after dropping one external site from the mean in Figure~\ref{fig:adapt}. Averaging over all 30 pairs gives gains of 10.08 points without Xi'an, 4.53 without Qilu, 7.89 without Tiantan and 9.67 without Chifeng. The smallest individual three-site gain is only 0.02 points. These summaries use overlapping subsets of the same four sites.
+
+Qilu contributes 26.18 points for BrainPro and 26.24 for CBraMod before weighting. Their largest gains in AUROC occur at Chifeng (29.53 and 14.64 points). The five hospital axes in Figures~\ref{fig:radar-f1} and~\ref{fig:radar-auc} show how these differences arise from the two sets of absolute scores.
 
 \clearpage
 \section{Five-seed score distributions}\label{app:distributions}

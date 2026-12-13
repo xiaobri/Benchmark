@@ -1,0 +1,68 @@
+"""Recompute the quantities behind the overview and paired hospital profiles."""
+from __future__ import annotations
+
+import unittest
+from statistics import mean
+
+from overview import site_gaps
+from radars import AXES, LIMITS, profiles
+from study import FINE, HOSPITALS, MACRO, SOURCE, Study
+from transfer import FIVE, SITES, read
+
+
+class FigureTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.study = Study()
+
+    def test_overview_shows_source_and_transfer_winners(self) -> None:
+        gaps = site_gaps(self.study)
+        self.assertEqual(tuple(gaps), HOSPITALS)
+        for site in HOSPITALS:
+            differences = self.study.delta("densenet121", "efficientnet_v2_s", site)
+            self.assertAlmostEqual(gaps[site], 100 * mean(differences))
+        self.assertLess(gaps[SOURCE], 0)
+        self.assertTrue(all(gaps[h] > 0 for h in SITES))
+        self.assertAlmostEqual(gaps[MACRO], mean(gaps[h] for h in SITES))
+
+    def test_radar_spokes_and_signed_labels(self) -> None:
+        records = {(r["model"], r["site"], r["metric"]): r for r in read("distributions")}
+        paired = {(r["encoder"], r["site"], r["metric"]): r for r in read("adaptation")
+                  if r["matched_normalization"] == "1"}
+        self.assertEqual(set(FINE), {key[0] for key in paired})
+        self.assertEqual(AXES, ("xiehe", "xian", "qilu", "tiantan", "chifeng"))
+        self.assertEqual(LIMITS, {"f1": (0, 50), "auroc": (40, 100)})
+        for encoder in FINE:
+            for metric in LIMITS:
+                with self.subTest(encoder=encoder, metric=metric):
+                    values, delta = profiles(self.study, encoder, metric)
+                    self.assertEqual(values.shape, (2, 5))
+                    for row, model in enumerate(("probe_" + encoder, encoder)):
+                        for i, h in enumerate(AXES):
+                            record = records[model, h, metric]
+                            score = mean(float(record[f"seed{s}"]) for s in FIVE)
+                            self.assertAlmostEqual(values[row, i], 100 * score, places=6)
+                    expected = float(paired[encoder, MACRO, metric]["mean_change"])
+                    self.assertAlmostEqual(delta, 100 * expected, places=6)
+
+    def test_reve_requires_separate_comparison(self) -> None:
+        with self.assertRaisesRegex(ValueError, "normalization"):
+            profiles(self.study, "reve_base", "f1")
+
+    def test_omitting_each_site_from_paired_f1(self) -> None:
+        gains = {(r["encoder"], r["site"], s): float(r[f"seed{s}"]) * 100
+                 for r in read("adaptation") if r["metric"] == "f1" for s in FIVE}
+        for m in FINE:
+            site_means = {h: mean(gains[m, h, s] for s in FIVE) for h in SITES}
+            self.assertEqual(max(site_means, key=site_means.get), "qilu")
+        for omitted, expected in zip(SITES, (10.08, 4.53, 7.89, 9.67)):
+            with self.subTest(omitted=omitted):
+                differences = [mean(gains[m, h, s] for h in SITES if h != omitted)
+                               for m in FINE for s in FIVE]
+                self.assertEqual(len(differences), 30)
+                self.assertGreater(min(differences), 0)
+                self.assertEqual(round(mean(differences), 2), expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

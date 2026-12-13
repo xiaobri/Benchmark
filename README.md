@@ -1,8 +1,12 @@
-# Do EEG Model Rankings Transfer Across Hospitals?
+# Beyond Source Validation: A Five-Hospital Benchmark for EEG Classification
 
 **[Read the paper (PDF)](paper/main.pdf)** · [Full benchmark tables](results/transfer/tables.md) · [Five-seed scores](results/transfer/distributions.csv) · [Protocol and data dictionary](results/transfer/README.md) · [BibTeX](paper/references.bib)
 
 We compare **39 configurations across five hospitals**. Each configuration has five runs with seeds 0, 1, 2, 3 and 42. A checkpoint and threshold selected on Xiehe validation data are used unchanged at Xi’an, Qilu, Tiantan and Chifeng. The primary evaluation spans 698,052 external EEG windows. This is a research preprint in ICML 2027 format.
+
+[![Figure 1. EEG inputs and model selection at Xiehe, followed by F1 differences between DenseNet-121 and EfficientNetV2-S at five hospitals.](paper/overview.png)](paper/overview.pdf)
+
+**The top five stay the same, but the winner changes.** DenseNet-121 trails EfficientNetV2-S by 2.68 F1 points at Xiehe. It leads at all four external hospitals, by 0.43 points at Qilu and 7.95 at Chifeng. The equally weighted mean advantage is 3.89 points. [Compare the rankings of all 39 configurations](paper/rank_comparison.pdf)
 
 ## How do individual models vary across hospitals?
 
@@ -10,7 +14,7 @@ We compare **39 configurations across five hospitals**. Each configuration has f
 
 The six configurations shown here lead their family on Xiehe F1, mean external F1 or both. Boxes span the first and third quartiles. Lines mark medians and whiskers span the observed ranges. Dots within a row correspond to the five seeds in order from top to bottom. **Scales vary by panel** to show within-site spread. The full plots below use a common scale for each metric.
 
-[All 39 F1 boxplots](paper/all_f1.pdf) · [All 39 AUROC boxplots](paper/all_auroc.pdf) · [Selected models](paper/boxplots.pdf) · [Model rankings](paper/overview.pdf)
+[All 39 F1 boxplots](paper/all_f1.pdf) · [All 39 AUROC boxplots](paper/all_auroc.pdf) · [Selected models](paper/boxplots.pdf) · [Rank by hospital](paper/site_ranks.pdf)
 
 ## Main results
 
@@ -27,12 +31,27 @@ Selected rows from [Table 1](results/transfer/tables.md#source-validation-and-fo
 
 ### What the means hide
 
-- **The shortlist transfers better than the winner.** Xiehe and the four-site mean have the same five leading configurations by F1. EfficientNetV2-S falls from first to third. DenseNet-121 rises from fifth to first. [Rank trajectories](paper/site_ranks.pdf) · [Site and seed variation](paper/stability.pdf)
+- **Agreement varies within model families.** Among the eleven EEG and time-series models trained from scratch, the Spearman correlation with the Xiehe F1 ranking is 0.97 at Tiantan and −0.49 at Chifeng. [Site and seed variation](paper/stability.pdf)
 - **The chosen threshold matters.** At Xi’an, ResNet-50 leads in AUROC (75.48%) and DenseNet-121 in F1 (21.05%). At Chifeng, 16 configurations recall fewer than 5% of positive windows. [Operating points](results/transfer/operating_points.csv) · [Prevalence analysis](paper/burden.pdf)
-- **Adaptation depends on the hospital.** Fine-tuning improves four-site F1 for all 30 matched encoder–seed comparisons. ELM loses at Chifeng and LEAF-Instruct loses at Xi’an in every seed. [Paired changes](paper/adaptation.pdf)
+- **The overlap rule affects rankings.** Removing exact matches to Xiehe training inputs reverses the Chifeng F1 ordering of DenseNet-121 and ResNet-50. Appendix B compares three samples with the same fitted models. [Scoring views](results/transfer/README.md)
 - **Recordings affect the ordering.** DenseNet-121 leads ResNet-50 by 2.18 F1 points externally. The central 95% of 10,000 paired recording resamples spans −1.96 to +5.29 points. [Paired differences](paper/uncertainty.pdf) · [Rank sensitivity](paper/rank_stability.pdf)
 
 The primary analysis removes 190 redundant Xi’an windows and a Chifeng recording directory with exact matches to Xiehe training inputs. This changes the composition of the test sample. The results describe binary window labels. Patient independence and event-level performance remain unverified. Two fine-tuned REVE runs required numerical retries. [Training details and limitations](paper/adapters.tex)
+
+## Does fine-tuning help at every hospital?
+
+<a href="paper/radar_f1.pdf"><img width="49%" src="paper/radar_f1.png" alt="Figure 5. F1 by hospital for six paired encoders."></a>
+<a href="paper/radar_auroc.pdf"><img width="49%" src="paper/radar_auroc.png" alt="Figure 6. AUROC for the same six pairs."></a>
+
+Each spoke shows a **five-seed mean** for one hospital. Read the two markers along each spoke. F1 runs from 0 to 50% and AUROC from 40 to 100%, with 10 percentage points between rings. Each signed number is the change after fine-tuning, averaged over the four external hospitals. REVE stays in both main tables. Its probe and fine-tuned model use different normalization, so we omit it from the six matched pairs.
+
+Fine-tuning increases mean external F1 in **30 of 30 encoder–seed pairs**. Omitting Qilu reduces the average gain from 8.04 to 4.53 points. At individual hospitals, ELM loses F1 at Chifeng and LEAF-Instruct loses F1 at Xi’an in all five seeds. At Xi’an, LEAF-Instruct gains 1.50 AUROC points while recall at the selected threshold falls from 14.33% to 4.76%.
+
+[F1 profiles](paper/radar_f1.pdf) · [AUROC profiles](paper/radar_auroc.pdf) · [Paired changes](paper/adaptation.pdf) · [All paired scores](results/transfer/adaptation.csv)
+
+### Figure design
+
+Figure 1 draws on the [three-panel composition](https://github.com/qwdwqfwq/topconf-paper-figure-gallery/blob/main/images/iclr/final/iclr2026-1079.jpg) and [color grouping](https://github.com/qwdwqfwq/topconf-paper-figure-gallery/blob/main/images/neurips/final/neurips2024-1921.jpg) in the [top-conference figure gallery](https://github.com/qwdwqfwq/topconf-paper-figure-gallery). The electrodes and signals are schematic. Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this benchmark.
 
 ## Verify or rebuild
 
@@ -48,7 +67,7 @@ python3 tools/analyze.py --write
 python3 tools/transfer_figures.py
 ```
 
-To compile the preprint and check the two main tables against the aggregate records, install Tectonic and Poppler's `pdftotext`, then run
+To compile the preprint and check both main tables and the Chifeng sensitivity analysis against the aggregate records, install Tectonic and Poppler's `pdftotext`, then run
 
 ```bash
 (cd paper && tectonic main.tex)

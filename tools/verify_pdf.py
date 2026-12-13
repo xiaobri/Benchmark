@@ -6,7 +6,7 @@ import subprocess
 import unicodedata
 from statistics import mean, stdev
 
-from transfer import FIVE, N_MODELS, ROOT, SITES, check, read
+from transfer import FIVE, N_MODELS, ROOT, SITES, VIEWS, check, read
 
 
 def expected() -> tuple[dict, dict]:
@@ -36,6 +36,24 @@ def expected() -> tuple[dict, dict]:
     return summary, details
 
 
+def verify_chifeng(pages: list[str], roster: dict) -> int:
+    """Verify the appendix comparison across full, exact-match and directory views."""
+    caption = "Sensitivity to the Chifeng overlap rule."
+    table = next(p for p in pages if caption in p).split(caption, 1)[1]
+    rows = {(r["model"], r["view"], int(r["seed"])): r
+            for r in read("external") if r["site"] == "chifeng"}
+    count = 0
+    for model in ("densenet121", "resnet50", "efficientnet_v2_s", "cbramod", "brainpro"):
+        name = roster[model]["label"]
+        line = next(r for r in table.splitlines() if r.strip().startswith(name + " "))
+        expected_scores = [mean(float(rows[model, v, s][metric]) for s in FIVE)
+                           for v in VIEWS for metric in ("f1", "auroc")]
+        values = re.findall(r"\d+\.\d{2}", line)
+        check(values == [f"{x * 100:.2f}" for x in expected_scores], ("Chifeng", model))
+        count += len(values)
+    return count
+
+
 def main() -> None:
     content = subprocess.check_output(
         ["pdftotext", "-layout", str(ROOT / "paper/main.pdf"), "-"], text=True, encoding="utf-8")
@@ -59,6 +77,7 @@ def main() -> None:
             total += len(values)
     check("??" not in content and "TBD" not in content, "unresolved LaTeX markup")
     print(f"Verified {total} numeric entries and {len(order)} rank transitions in the PDF.")
+    print(f"Verified {verify_chifeng(pages, roster)} Chifeng sensitivity scores in the appendix.")
 
 
 if __name__ == "__main__":
