@@ -1,0 +1,21 @@
+family,seed,selected,external_f1,family_mean,hindsight_best,best_f1,shortfall
+Image backbones,0,resnet50,0.344365855,0.23222423,densenet121,0.353863848,0.009497993
+Image backbones,1,efficientnet_v2_s,0.313342707,0.236224844,densenet121,0.37027413,0.056931423
+Image backbones,2,efficientnet_v2_s,0.297902229,0.237399445,resnet50,0.343615393,0.045713165
+Image backbones,3,resnet50,0.308236419,0.225524651,densenet121,0.340475026,0.032238607
+Image backbones,42,efficientnet_v2_s,0.301575864,0.230950484,densenet121,0.355395204,0.053819339
+EEG / time series,0,tcformer,0.12256815,0.071623259,tcformer,0.12256815,0.0
+EEG / time series,1,eegnet,0.094011388,0.070216823,tcformer,0.117864077,0.023852689
+EEG / time series,2,tcformer,0.126664604,0.07595357,tcformer,0.126664604,0.0
+EEG / time series,3,tcformer,0.10436935,0.070247181,lerd,0.10681712,0.00244777
+EEG / time series,42,tcformer,0.117772926,0.07176608,tcformer,0.117772926,0.0
+Fine-tuned,0,brainpro,0.168190467,0.130375421,cbramod,0.214702567,0.0465121
+Fine-tuned,1,brainpro,0.152191947,0.119641986,cbramod,0.235545345,0.083353398
+Fine-tuned,2,brainpro,0.21388476,0.149174288,labram,0.225980091,0.012095331
+Fine-tuned,3,brainpro,0.172364677,0.135085346,cbramod,0.229780657,0.05741598
+Fine-tuned,42,brainpro,0.166293006,0.118953096,cbramod,0.169634766,0.00334176
+Frozen probes,0,probe_steegformer,0.107146164,0.076183689,probe_steegformer,0.107146164,0.0
+Frozen probes,1,probe_steegformer,0.110153972,0.078369474,probe_steegformer,0.110153972,0.0
+Frozen probes,2,probe_steegformer,0.117523064,0.077052474,probe_steegformer,0.117523064,0.0
+Frozen probes,3,probe_steegformer,0.117451273,0.078368077,probe_steegformer,0.117451273,0.0
+Frozen probes,42,probe_steegformer,0.095361418,0.075177092,probe_eegpt,0.107926105,0.012564688

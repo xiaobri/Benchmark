@@ -1,0 +1,21 @@
+\input{transfer_rows}
+\begin{table*}[p]
+\centering
+\caption{\textbf{Transfer to each external hospital.} For the checkpoints in Table~\ref{tab:source}, entries give positive-class F1 and AUROC in percent (mean $\pm$ sample SD over five seeds). Thresholds stay fixed across hospitals. Bold scores mark the highest mean per column. Bold names mark each family's four-site F1 leader. Each row uses identical windows within a site.}
+\label{tab:transfer}
+\footnotesize
+\renewcommand{\arraystretch}{1.11}
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr@{\hskip 6pt}rr@{\hskip 6pt}rr@{\hskip 6pt}rr@{}}
+\toprule
+&\multicolumn{2}{c}{\textbf{Xi'an}}&\multicolumn{2}{c}{\textbf{Qilu}}&\multicolumn{2}{c}{\textbf{Tiantan}}&\multicolumn{2}{c}{\textbf{Chifeng}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Configuration & F1 & AUROC & F1 & AUROC & F1 & AUROC & F1 & AUROC \\
+\transferrows
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+* Local implementations. Small SDs can accompany thresholds that flag nearly all or almost no windows. Variability across training seeds and sensitivity to which recordings are included are separate quantities.
+\end{minipage}
+\end{table*}

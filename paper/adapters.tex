@@ -1,0 +1,74 @@
+\section{Input adapters and checkpoint checks}\label{app:inputs}
+\paragraph{Image backbones and time-series models.}
+Ten-point average pooling converts the 19-channel input to 200 samples per channel. Most image backbones receive a single-channel array with reflection padding along the electrode axis. The ViT and EfficientViT adapters resize to $224\times224$. These operations assign spatial meaning to the chosen electrode order. For temporal models the same 200 samples represent a sequence at 50 Hz. TCFormer uses shorter kernels to account for this rate.
+
+TCNet combines an EEG convolutional front end with dilated temporal convolutions. The EEG Transformer encodes 20 successive patches containing all channels. ACTNet-S uses convolution and attention within windows followed by fusion. These three are local implementations. LERD uses the 200 Hz input described below and includes its dynamics and spiking losses. SoftShape uses two internal experts and a load-balancing coefficient of 0.001.
+
+\paragraph{Pretrained EEG models.}
+For the main 200 Hz representation we filter each window at 0.1--75 Hz, apply a 50 Hz notch and resample. Amplitude scaling assumes source values in volts. The common representation uses microvolts divided by 100. LEAF uses robust within-window scaling and spline interpolation to a 65-channel template. Only 19 channels were observed. ELM instead receives 20 bipolar derivations at 100 Hz from the same 19 electrodes. Its checkpoint was pretrained on five-second excerpts.
+
+Frozen probes use a fixed encoder in evaluation mode, normalization without learned affine parameters, dropout of 0.3 during training and one trainable linear layer. EEGPT uses an average reference at 256 Hz and ST-EEGFormer uses 128 Hz. We use encoder implementations from NeuroAtlas \citep{neuroatlas}. The BSR-VideoMAE-AS probe averages eight spectral video tokens. Replaying 16 Xiehe windows reproduced the stored BSR embeddings exactly. The REVE probe normalizes individual windows, whereas the REVE fine-tuning configuration uses recording-level normalization.
+
+\paragraph{Numerical failures.}
+We ran REVE Base again for seeds 0 and 2. Mixed-precision training first produced nonfinite logits in epochs 6 and 12, respectively. We resumed each from the preceding completed epoch. For any nonfinite forward pass we restored the random states and running statistics, then recomputed the same batch in FP32. The retries affected 3,783 and 2,833 of 4,710 training batches, respectively. No batch was removed or replaced. Only REVE fine-tuning used mixed precision in downstream training. The other three REVE runs completed without this intervention. The recording-level normalization for fine-tuned REVE uses unlabeled samples from the recording. The exclusion analyses reuse these predictions. Streaming use would require a different protocol.
+
+\paragraph{Aggregation and reproducibility.}
+The release covers 195 runs, 5,850 validation epochs and 780 external evaluations in three scoring views. Public scripts reselect checkpoints, check confusion counts and recompute comparisons. Reproducing AUROC and AP from scores, resampling directories or refitting models requires private inputs.
+
+\subsection{A reference point for low F1 scores}\label{app:trivial}
+At prevalence $\pi$, a classifier that always predicts positive has $F_1=2\pi/(1+\pi)$, and a constant score has AP equal to $\pi$. These values provide a scale for interpreting low scores. We compare each configuration's five-seed mean with these reference values. The final column counts individual runs whose chosen cutoff labels every window positive.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Operating points under class imbalance.} The middle columns count configurations out of 39. The last column counts runs out of 195 per site.}
+\label{tab:operating}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Site & Positive (\%) & All-positive F1 (\%) & Higher F1 & Higher AP & Recall $<5\%$ & All-positive runs \\
+\midrule
+Xi'an & 0.23 & 0.46 & 33 & 32 & 11 & 6\\
+Qilu & 4.62 & 8.84 & 35 & 39 & 0 & 5\\
+Tiantan & 1.31 & 2.60 & 39 & 39 & 0 & 5\\
+Chifeng & 0.73 & 1.46 & 28 & 35 & 16 & 6\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+At Chifeng 35 configurations exceed constant-score AP, but only 28 exceed all-positive F1 (Table~\ref{tab:operating}). We retained all 22 site evaluations that flagged every window, including their original source thresholds.
+
+\clearpage
+\section{How stable are the rankings?}
+The source split defines the shortlist in Figure~\ref{fig:shortlist}. Each resample ranks all 39 configurations. We give ties their midrank and split available top-five places evenly across a tie at the boundary. Resampling uses the retained recording directories in each hospital. A draw with no positives in any one hospital is repeated for that hospital alone.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.98\linewidth]{site_ranks.pdf}
+\caption{\textbf{F1 ranks across hospitals.} Curves follow the same configuration across columns. We compute each site's ranks from the five-seed means. The last column ranks the equally weighted four-hospital means. The bottom row gives Spearman correlations with the Xiehe ranking.}
+\label{fig:siteranks}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.98\linewidth]{rank_stability.pdf}
+\caption{\textbf{Shortlist stability.} (a) Percentage of 10,000 directory resamples in which each of the top eight Xiehe configurations ranks among the top five. The last column uses the four-site mean. (b) Diamonds mark median four-site ranks and lines span their central 95\%. The dashed line separates positions five and six.}
+\label{fig:shortlist}
+\end{figure}
+
+The top three models by external F1 retain a top-five position in every four-site draw. Their ordering varies. DenseNet-121 has a median rank of one with a central 95\% range of one to two. ResNet-50 spans positions one to three and EfficientNetV2-S spans two to four. These summaries use the same sample as the paired contrasts in Figure~\ref{fig:intervals}.
+
+\clearpage
+\section{Five-seed score distributions}\label{app:distributions}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.975\linewidth]{all_f1.pdf}
+\captionof{figure}{\textbf{F1 for all 39 configurations on a common scale.} Rows follow Table~\ref{tab:source}. Each box spans the first and third quartiles of five runs. The line marks the median and whiskers reach the extremes. Offsets within each row distinguish seeds 0, 1, 2, 3 and 42 from top to bottom. FT denotes fine-tuning and LP denotes a frozen encoder with a linear probe.}
+\label{fig:fullf}
+\end{minipage}
+\clearpage
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.975\linewidth]{all_auroc.pdf}
+\captionof{figure}{\textbf{AUROC for all 39 configurations on a common scale.} Positions and symbols follow Figure~\ref{fig:fullf}. These scores use the same checkpoints as F1 and retain all five seeds, including the two fine-tuned REVE runs that required FP32 retries. Values below 50\% indicate that a randomly chosen positive tends to receive a lower score than a randomly chosen negative.}
+\label{fig:fulla}
+\end{minipage}

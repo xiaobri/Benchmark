@@ -1,0 +1,21 @@
+\input{source_rows}
+\begin{table*}[p]
+\centering
+\caption{\textbf{Source validation and four-hospital transfer.} Each entry gives the mean and sample SD in percentage points across seeds 0, 1, 2, 3 and 42. We select each run by Xiehe validation AP over 30 epochs, then freeze its threshold. The external columns average the four hospitals equally within each seed. Bold scores mark column leaders. Bold names mark each family's best external F1. The last column shows the change in F1 rank across all 39 configurations.}
+\label{tab:source}
+\footnotesize
+\renewcommand{\arraystretch}{1.11}
+\setlength{\tabcolsep}{1pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrc@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{Xiehe validation}} & \multicolumn{3}{c}{\textbf{Four-site mean}} & \\
+\cmidrule(lr){3-4}\cmidrule(l){5-7}
+Configuration & Reference & F1 & AUROC & F1 & AUROC & AP & Rank \\
+\sourcerows
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+* Local implementations. References identify the original architectures. A frozen readout and a fine-tuned encoder count separately. All scores use our runs. We order each family by external F1. The external analysis removes redundant Xi'an copies and one Chifeng recording directory.
+\end{minipage}
+\end{table*}

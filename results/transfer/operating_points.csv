@@ -1,0 +1,5 @@
+site,prevalence,all_positive_f1,higher_f1,higher_ap,low_recall,always_positive
+xian,0.002295908,0.004581298,33,32,11,6
+qilu,0.046231644,0.088377454,35,39,0,5
+tiantan,0.013147918,0.025954587,39,39,0,5
+chifeng,0.007337366,0.014567842,28,35,16,6

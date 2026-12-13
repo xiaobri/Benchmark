@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+export PYTHONPATH="$ROOT/tools${PYTHONPATH:+:$PYTHONPATH}"
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+"$PYTHON_BIN" tools/transfer.py
+"$PYTHON_BIN" tools/analyze.py
+"$PYTHON_BIN" -m unittest discover -s tests -p 'test_*.py' -v

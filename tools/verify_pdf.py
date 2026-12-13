@@ -1,0 +1,65 @@
+"""Compare the published tables with the per-epoch and per-hospital records."""
+from __future__ import annotations
+
+import re
+import subprocess
+import unicodedata
+from statistics import mean, stdev
+
+from transfer import FIVE, N_MODELS, ROOT, SITES, check, read
+
+
+def expected() -> tuple[dict, dict]:
+    selected = {}
+    for r in read("xiehe_epochs"):
+        key = r["model"], int(r["seed"])
+        candidate = (float(r["ap"]), int(r["epoch"]))
+        if key not in selected or candidate > selected[key][0]:
+            selected[key] = candidate, r
+    targets = {(r["model"], int(r["seed"]), r["site"]): r
+               for r in read("external") if r["view"] == "record"}
+    summary, details = {}, {}
+    for row in read("models"):
+        m = row["model"]
+        summary[m], details[m] = [], []
+        for site in ("xiehe", "macro4", *SITES):
+            for metric in (("f1", "auroc", "auprc") if site == "macro4" else ("f1", "auroc")):
+                values = []
+                for s in FIVE:
+                    if site == "xiehe":
+                        values.append(float(selected[m, s][1][metric]))
+                    else:
+                        hospitals = SITES if site == "macro4" else [site]
+                        values.append(mean(float(targets[m, s, h][metric]) for h in hospitals))
+                target = details if site in SITES else summary
+                target[m].extend((mean(values), stdev(values)))
+    return summary, details
+
+
+def main() -> None:
+    content = subprocess.check_output(
+        ["pdftotext", "-layout", str(ROOT / "paper/main.pdf"), "-"], text=True, encoding="utf-8")
+    pages = unicodedata.normalize("NFKC", content).split("\f")
+    summary, details = expected()
+    roster = {m["model"]: m for m in read("models")}
+    families = list(dict.fromkeys(r["family"] for r in roster.values()))
+    order = sorted(roster, key=lambda m: (families.index(roster[m]["family"]), -summary[m][4]))
+    total = 0
+    for index, data in enumerate([summary, details], 1):
+        page = next(p for p in pages if re.search(rf"^Table {index}\. ", p, re.M))
+        lines = [r.strip() for r in page.splitlines() if r.count("±") >= 5]
+        check(len(lines) == N_MODELS, (index, "rows", len(lines)))
+        for model, line in zip(order, lines):
+            check(line.startswith(roster[model]["label"]), (index, model, line))
+            values = re.findall(r"\d+\.\d{2}", line)
+            check(values == [f"{x * 100:.2f}" for x in data[model]], (index, model, values))
+            if index == 1:
+                ranks = [1 + sum(r[j] > summary[model][j] for r in summary.values()) for j in [0, 4]]
+                check(line.replace(" ", "").endswith(f"{ranks[0]}→{ranks[1]}"), (model, "rank"))
+            total += len(values)
+    check("??" not in content and "TBD" not in content, "unresolved LaTeX markup")
+    print(f"Verified {total} numeric entries and {len(order)} rank transitions in the PDF.")
+
+
+if __name__ == "__main__":
+    main()

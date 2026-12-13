@@ -1,0 +1,49 @@
+\newcommand{\sourcerows}{%
+\midrule
+\multicolumn{8}{@{}l}{\textit{ImageNet backbones adapted to EEG}}\\
+\textbf{DenseNet-121} & {\scriptsize\citep{dense}} & 63.04\spread{0.96} & 96.94\spread{0.32} & \textbf{34.84}\spread{1.81} & \textbf{88.22}\spread{1.40} & \textbf{29.87}\spread{0.95} & \(5{\to}1\) \\
+ResNet-50 & {\scriptsize\citep{resnet}} & 65.59\spread{1.01} & 96.49\spread{0.38} & 32.66\spread{1.71} & 86.41\spread{1.94} & 27.31\spread{1.73} & \(2{\to}2\) \\
+EfficientNetV2-S & {\scriptsize\citep{effnet}} & \textbf{65.72}\spread{0.85} & \textbf{97.19}\spread{0.16} & 30.95\spread{1.28} & 87.38\spread{0.63} & 25.85\spread{1.05} & \(1{\to}3\) \\
+LowFormer-E2 & {\scriptsize\citep{lowformer}} & 64.16\spread{1.14} & 96.90\spread{0.24} & 30.46\spread{1.37} & 86.30\spread{0.82} & 25.38\spread{1.50} & \(3{\to}4\) \\
+MobileNetV3-L & {\scriptsize\citep{mobile}} & 63.60\spread{0.63} & 96.13\spread{0.31} & 27.89\spread{1.71} & 82.54\spread{0.96} & 22.42\spread{1.24} & \(4{\to}5\) \\
+LSNet-B & {\scriptsize\citep{lsnet}} & 62.43\spread{1.14} & 95.33\spread{0.74} & 25.55\spread{0.90} & 81.45\spread{3.00} & 20.36\spread{1.14} & \(6{\to}6\) \\
+EfficientViM-M1 & {\scriptsize\citep{evim}} & 58.57\spread{0.64} & 94.70\spread{0.48} & 22.82\spread{0.32} & 80.71\spread{1.77} & 17.85\spread{0.41} & \(7{\to}7\) \\
+CPUBone-B2 & {\scriptsize\citep{cpubone}} & 54.47\spread{6.32} & 94.57\spread{1.47} & 20.71\spread{4.56} & 79.94\spread{2.93} & 17.13\spread{4.54} & \(8{\to}9\) \\
+EfficientViT-M4 & {\scriptsize\citep{evit}} & 49.46\spread{1.41} & 91.99\spread{0.50} & 19.52\spread{1.95} & 76.40\spread{1.57} & 15.12\spread{1.43} & \(9{\to}10\) \\
+ViT-B/16 & {\scriptsize\citep{vit}} & 16.75\spread{6.86} & 82.13\spread{8.14} & 6.96\spread{2.07} & 66.37\spread{7.39} & 4.36\spread{1.36} & \(30{\to}27\) \\
+ConvNeXt-L & {\scriptsize\citep{convnext}} & 4.11\spread{0.03} & 60.06\spread{8.06} & 3.35\spread{0.03} & 52.05\spread{1.64} & 2.05\spread{0.48} & \(38{\to}35\) \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{EEG and time-series classifiers trained from scratch}}\\
+\textbf{TCFormer} & {\scriptsize\citep{tcformer}} & 36.61\spread{1.35} & 89.62\spread{0.64} & 11.78\spread{0.84} & 71.70\spread{1.49} & 8.90\spread{0.63} & \(14{\to}14\) \\
+LERD & {\scriptsize\citep{lerd}} & 30.88\spread{2.02} & 88.54\spread{0.50} & 11.35\spread{0.47} & 72.59\spread{0.89} & 8.48\spread{0.31} & \(18{\to}15\) \\
+EEGNet & {\scriptsize\citep{eegnet}} & 36.29\spread{1.06} & 89.99\spread{0.55} & 10.20\spread{0.46} & 72.84\spread{0.52} & 8.08\spread{0.52} & \(15{\to}18\) \\
+TCNet* & {\scriptsize\citep{tcnet}} & 31.49\spread{2.29} & 87.28\spread{0.68} & 9.94\spread{1.08} & 70.43\spread{1.47} & 8.16\spread{0.70} & \(17{\to}19\) \\
+SoftShape & {\scriptsize\citep{softshape}} & 29.60\spread{1.89} & 88.22\spread{0.61} & 9.01\spread{0.32} & 71.00\spread{0.83} & 6.57\spread{0.35} & \(19{\to}22\) \\
+BioFormer & {\scriptsize\citep{bioformer}} & 28.28\spread{5.76} & 81.71\spread{3.24} & 6.73\spread{0.83} & 61.87\spread{2.67} & 4.73\spread{0.82} & \(20{\to}29\) \\
+InvConv & {\scriptsize\citep{invconv}} & 16.04\spread{0.49} & 79.75\spread{0.44} & 5.40\spread{0.16} & 71.23\spread{0.27} & 4.02\spread{0.07} & \(32{\to}32\) \\
+EEG Transformer* & {\scriptsize\citep{transformer}} & 14.76\spread{0.87} & 78.71\spread{0.84} & 4.73\spread{0.52} & 63.98\spread{0.63} & 3.17\spread{0.14} & \(34{\to}34\) \\
+MedGNN & {\scriptsize\citep{medgnn}} & 4.12\spread{0.03} & 59.96\spread{7.30} & 3.35\spread{0.01} & 52.02\spread{2.10} & 2.15\spread{0.46} & \(37{\to}36\) \\
+Medformer & {\scriptsize\citep{medformer}} & 4.10\spread{0.00} & 53.93\spread{2.32} & 3.34\spread{0.00} & 50.29\spread{0.24} & 1.88\spread{0.09} & \(39{\to}37\) \\
+ACTNet-S* & {\scriptsize\citep{conformer}} & 4.71\spread{1.21} & 63.47\spread{0.55} & 3.33\spread{0.03} & 52.06\spread{0.57} & 2.07\spread{0.10} & \(36{\to}38\) \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Fine-tuned EEG encoders}}\\
+\textbf{CBraMod} & {\scriptsize\citep{cbra}} & 39.89\spread{1.82} & 92.19\spread{0.68} & 21.47\spread{2.64} & 81.08\spread{1.93} & 16.77\spread{3.26} & \(12{\to}8\) \\
+BrainPro & {\scriptsize\citep{brainpro}} & 47.80\spread{4.42} & 93.86\spread{0.99} & 17.46\spread{2.32} & 79.22\spread{1.63} & 13.09\spread{2.42} & \(10{\to}11\) \\
+LaBraM & {\scriptsize\citep{labram}} & 38.32\spread{4.67} & 91.69\spread{1.28} & 16.07\spread{4.36} & 78.12\spread{1.83} & 12.43\spread{4.29} & \(13{\to}12\) \\
+ELM & {\scriptsize\citep{elm}} & 43.29\spread{3.26} & 91.48\spread{1.32} & 14.20\spread{2.31} & 74.98\spread{2.37} & 11.49\spread{2.48} & \(11{\to}13\) \\
+LEAF-Instruct & {\scriptsize\citep{leaf}} & 28.26\spread{1.21} & 88.64\spread{0.40} & 9.25\spread{0.32} & 74.03\spread{0.79} & 6.56\spread{0.39} & \(21{\to}20\) \\
+LEAF-Pretrain & {\scriptsize\citep{leaf}} & 20.97\spread{1.43} & 84.47\spread{1.59} & 7.17\spread{0.52} & 69.60\spread{1.78} & 4.61\spread{0.17} & \(28{\to}26\) \\
+REVE Base & {\scriptsize\citep{reve}} & 18.04\spread{6.26} & 70.18\spread{4.60} & 5.83\spread{1.48} & 56.98\spread{2.08} & 3.43\spread{1.23} & \(29{\to}31\) \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Frozen encoders with linear readouts}}\\
+\textbf{ST-EEGFormer-S} & {\scriptsize\citep{st}} & 31.55\spread{0.83} & 84.52\spread{0.08} & 10.95\spread{0.91} & 70.98\spread{0.23} & 7.64\spread{0.16} & \(16{\to}16\) \\
+EEGPT & {\scriptsize\citep{eegpt}} & 25.22\spread{0.70} & 87.35\spread{0.17} & 10.68\spread{0.32} & 72.25\spread{0.17} & 7.17\spread{0.10} & \(22{\to}17\) \\
+REVE Base & {\scriptsize\citep{reve}} & 21.90\spread{0.20} & 84.43\spread{0.06} & 9.04\spread{0.39} & 71.24\spread{0.16} & 7.32\spread{0.08} & \(27{\to}21\) \\
+BSR-VideoMAE-AS & {\scriptsize\citep{bsr}} & 24.54\spread{1.25} & 84.24\spread{0.15} & 9.01\spread{0.10} & 69.94\spread{0.20} & 5.88\spread{0.15} & \(23{\to}23\) \\
+ELM & {\scriptsize\citep{elm}} & 23.89\spread{0.56} & 85.63\spread{0.22} & 7.93\spread{0.78} & 73.98\spread{0.25} & 4.98\spread{0.08} & \(25{\to}24\) \\
+CBraMod & {\scriptsize\citep{cbra}} & 24.08\spread{0.29} & 84.23\spread{0.05} & 7.78\spread{0.63} & 68.73\spread{0.28} & 5.55\spread{0.09} & \(24{\to}25\) \\
+LaBraM & {\scriptsize\citep{labram}} & 16.36\spread{0.31} & 81.45\spread{0.13} & 6.86\spread{0.55} & 69.43\spread{0.09} & 4.57\spread{0.05} & \(31{\to}28\) \\
+BrainPro & {\scriptsize\citep{brainpro}} & 23.47\spread{0.52} & 79.94\spread{0.13} & 6.16\spread{1.09} & 59.78\spread{0.32} & 4.31\spread{0.11} & \(26{\to}30\) \\
+LEAF-Instruct & {\scriptsize\citep{leaf}} & 15.54\spread{0.52} & 78.30\spread{0.40} & 5.32\spread{0.17} & 64.99\spread{0.89} & 3.75\spread{0.11} & \(33{\to}33\) \\
+LEAF-Pretrain & {\scriptsize\citep{leaf}} & 10.21\spread{0.33} & 71.81\spread{0.43} & 3.29\spread{0.81} & 62.91\spread{0.12} & 2.59\spread{0.02} & \(35{\to}39\) \\
+}

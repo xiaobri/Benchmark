@@ -1,0 +1,40 @@
+model,label,family,citation
+efficientnet_v2_s,EfficientNetV2-S,ImageNet backbones adapted to EEG,effnet
+resnet50,ResNet-50,ImageNet backbones adapted to EEG,resnet
+lowformer_e2,LowFormer-E2,ImageNet backbones adapted to EEG,lowformer
+mobilenet_v3_large,MobileNetV3-L,ImageNet backbones adapted to EEG,mobile
+densenet121,DenseNet-121,ImageNet backbones adapted to EEG,dense
+lsnet_b,LSNet-B,ImageNet backbones adapted to EEG,lsnet
+efficientvim_m1,EfficientViM-M1,ImageNet backbones adapted to EEG,evim
+cpubone_b2,CPUBone-B2,ImageNet backbones adapted to EEG,cpubone
+efficientvit_m4_msra,EfficientViT-M4,ImageNet backbones adapted to EEG,evit
+vit_b_16_eeg,ViT-B/16,ImageNet backbones adapted to EEG,vit
+convnext_large,ConvNeXt-L,ImageNet backbones adapted to EEG,convnext
+tcformer,TCFormer,EEG and time-series classifiers trained from scratch,tcformer
+eegnet,EEGNet,EEG and time-series classifiers trained from scratch,eegnet
+tcnet_eeg,TCNet*,EEG and time-series classifiers trained from scratch,tcnet
+lerd,LERD,EEG and time-series classifiers trained from scratch,lerd
+softshape,SoftShape,EEG and time-series classifiers trained from scratch,softshape
+bioformer,BioFormer,EEG and time-series classifiers trained from scratch,bioformer
+invconv,InvConv,EEG and time-series classifiers trained from scratch,invconv
+transformer_eeg,EEG Transformer*,EEG and time-series classifiers trained from scratch,transformer
+actnet_s,ACTNet-S*,EEG and time-series classifiers trained from scratch,conformer
+medgnn,MedGNN,EEG and time-series classifiers trained from scratch,medgnn
+medformer,Medformer,EEG and time-series classifiers trained from scratch,medformer
+brainpro,BrainPro,Fine-tuned EEG encoders,brainpro
+elm,ELM,Fine-tuned EEG encoders,elm
+cbramod,CBraMod,Fine-tuned EEG encoders,cbra
+labram,LaBraM,Fine-tuned EEG encoders,labram
+leaf_instruct,LEAF-Instruct,Fine-tuned EEG encoders,leaf
+leaf_pretrain,LEAF-Pretrain,Fine-tuned EEG encoders,leaf
+reve_base,REVE Base,Fine-tuned EEG encoders,reve
+probe_steegformer,ST-EEGFormer-S,Frozen encoders with linear readouts,st
+probe_eegpt,EEGPT,Frozen encoders with linear readouts,eegpt
+probe_bsr,BSR-VideoMAE-AS,Frozen encoders with linear readouts,bsr
+probe_cbramod,CBraMod,Frozen encoders with linear readouts,cbra
+probe_elm,ELM,Frozen encoders with linear readouts,elm
+probe_brainpro,BrainPro,Frozen encoders with linear readouts,brainpro
+probe_reve,REVE Base,Frozen encoders with linear readouts,reve
+probe_labram,LaBraM,Frozen encoders with linear readouts,labram
+probe_leaf_instruct,LEAF-Instruct,Frozen encoders with linear readouts,leaf
+probe_leaf_pretrain,LEAF-Pretrain,Frozen encoders with linear readouts,leaf

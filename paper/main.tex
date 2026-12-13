@@ -1,0 +1,240 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage[preprint]{icml2027}
+\definecolor{tealink}{HTML}{007269}
+\definecolor{blueink}{HTML}{254F99}
+\definecolor{gridgray}{HTML}{C7D0DA}
+\hypersetup{colorlinks=true,citecolor=blueink,linkcolor=blueink,urlcolor=blueink,
+  pdftitle={Do EEG Model Rankings Transfer Across Hospitals? A Five-Seed Benchmark of 39 Configurations},
+  pdfauthor={EEG benchmark preprint}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi: \nolinkurl{#1}}}
+\icmltitlerunning{Do EEG Model Rankings Transfer Across Hospitals?}
+
+\definecolor{sdink}{HTML}{455B70}
+\newcommand{\spread}[1]{\hspace{.7pt}{\color{sdink}\fontsize{7.4}{9}\selectfont\(\pm\)\hspace{.5pt}#1}}
+\begin{document}
+\twocolumn[
+\icmltitle{Do EEG Model Rankings Transfer Across Hospitals?\texorpdfstring{\\}{ }A Five-Seed Benchmark of 39 Configurations}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous authors}{draft}
+\end{icmlauthorlist}
+\icmlaffiliation{draft}{Research preprint. Author details withheld}
+\icmlcorrespondingauthor{EEG benchmark}{\href{https://github.com/xiaobri/Benchmark}{project repository}}
+\icmlkeywords{EEG, benchmarking, transfer learning, model selection}
+\vskip 0.3in
+{\begin{minipage}{\textwidth}
+\centering
+\includegraphics[width=\linewidth]{overview.pdf}
+\captionof{figure}{\textbf{A strong overall correlation can hide a change of winner.} (a) Each point compares one configuration's mean F1 over five seeds on Xiehe validation and across four external hospitals. The dashed line marks half the source score. (b) Lines connect the same image backbone across two rankings by F1 (\%). EfficientNetV2-S falls from first to third. DenseNet-121 rises from fifth to first.}
+\label{fig:overview}
+\end{minipage}}
+\vskip 0.14in
+]
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+How well do EEG rankings transfer across hospitals? We compare 39 configurations over five seeds. Each run transfers a checkpoint and threshold chosen on Xiehe validation data to four external hospitals. Across 698,052 external windows, the Xiehe F1 ranking correlates strongly with the four-site ordering ($\rho=0.97$) but less so with Chifeng ($\rho=0.54$). EfficientNetV2-S leads at Xiehe. DenseNet-121 leads at every external site, averaging 34.84\% F1 and 88.22\% AUROC. It beats EfficientNetV2-S by 3.89 F1 points on average. Fine-tuning improves four-site F1 in all 30 matched comparisons, yet two encoders lose at a particular site in every seed. We release per-seed aggregates and analysis code.
+\end{abstract}
+
+\input{source_table}
+
+\section{Introduction}
+Suppose a lab must select one EEG classifier using labels from its own hospital. Should it take the model with the highest validation F1? In our image-backbone comparison, EfficientNetV2-S leads on Xiehe with 65.72\%. DenseNet-121 ranks fifth at 63.04\%, yet leads this family at all four external hospitals. The two differ by 0.43 points at Qilu and 7.95 at Chifeng. A single average obscures both the reversal and its concentration.
+
+EEG-FM-Bench varies adaptation and classifier choices across ten paradigms \citep{eegfm}. NeuroAtlas finds that rankings can vary even across datasets in the same domain and evaluates event-level decisions where labels permit them \citep{neuroatlas}. We ask how much rankings change when the prediction unit, training hospital and selection rule stay fixed (Figure~\ref{fig:overview}). By applying each selected cutoff unchanged, we can also see when a model ranks positives well but misses many of them at that cutoff.
+
+We address three questions. How often do pairs of models reverse rank, including within families? How much of the F1 variation is compatible with a change in class proportions alone? When an apparent gain persists over training seeds, does it persist over the recordings used to measure it? We examine these questions separately because training and sample composition introduce distinct sources of uncertainty \citep{bouthillier2021}.
+
+\section{Benchmark Design}
+\label{sec:protocol}
+\paragraph{Task and scope.}
+The target is a binary label supplied for each EEG window. We report positive-class F1. Each input contains the first 19 scalp channels and up to four seconds at a nominal 500~Hz. We truncate longer clips and pad shorter clips. The labels do not provide an event definition. Predictions apply to windows and cannot establish patient-level accuracy.
+
+\paragraph{Configurations.}
+The benchmark covers eleven image backbones, eleven EEG or time-series classifiers trained from scratch, seven fine-tuned EEG encoders and ten frozen linear probes (Table~\ref{tab:source}). Each row denotes a complete system, including its input adapter, initialization and readout. For example, LEAF-Instruct appears once with a linear probe and once with encoder updates. Appendix~\ref{app:inputs} describes the adapters.
+
+\paragraph{Training budget.}
+Xiehe contains 731,610 training windows (190,413 positive) and 166,079 validation windows (3,471 positive). All 39 configurations use seeds 0, 1, 2, 3 and 42. Each of the 195 runs draws 19,355 negatives and 645 positives per epoch for 30 epochs, with 156 batches of 128 and one of 32. This gives 600,000 draws per run. We use AdamW \citep{adamw} with base learning rate $5\times10^{-4}$, weight decay 0.01 and a focal objective \citep{lin2017} with $\alpha=0.85$ and $\gamma=2$. Some methods add auxiliary losses. Equal draw counts leave differences in pretraining, supervision and computation.
+
+\subsection{One checkpoint rule for every run}
+\label{sec:transfer}
+For each configuration and seed we take the epoch of highest Xiehe validation average precision (AP), breaking ties in favor of the later epoch. At this epoch we maximize validation F1 over $\{0.05,0.10,\ldots,0.95\}$, taking the smaller cutoff in a tie. A score must strictly exceed the cutoff to count as positive. Both the checkpoint and threshold stay fixed across all hospitals. Table~\ref{tab:transfer} gives site-specific scores. We compute AUROC and AP from continuous scores \citep{saito2015}. Since the validation split guided selection, its scores can be optimistic \citep{cawley2010}.
+
+\input{transfer_table}
+
+For each metric $M$ we first average the four hospitals within seed,
+\[
+  M_s^{\rm ext} = \tfrac{1}{4} \sum_{h=1}^4 M_{s,h}.
+\]
+We report the mean and sample standard deviation (SD) over five seeds. Each hospital has the same weight regardless of its size. A pooled F1 computed from summed confusion counts answers a different question. We examine both choices.
+
+\paragraph{Does the extra training budget matter?}
+In 156 of 195 runs, the AP-selected epoch falls after epoch 20. Extending checkpoint selection from 20 to 30 epochs increases selected validation AP by 2.19 points on average. Over the same 30 epochs, maximizing F1 instead of AP would change 75 epoch choices and raise validation F1 by 0.18 points on average. These comparisons reuse validation histories. The external scores use only the AP-selected checkpoints.
+
+\section{Cohorts and Recording Overlap}
+\label{sec:audit}
+Window-level EEG splits may share subject information \citep{brookshire2024}. We checked for exact input overlap before interpreting transfer. We took the first 2,000 samples of each channel, zero-padded short inputs, converted to float32 and hashed the ordered bytes before filtering or scaling. We checked matching signals byte for byte. The exclusions are retrospective. The audit cannot verify patient separation.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{External cohorts after exclusions.} The last two columns count recording directories and those with positive windows.}
+\label{tab:cohort}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Hospital & Windows & Positive & Dirs. & Positive dirs.\\
+\midrule
+Xi'an & 219,521 & 504 & 20 & 10\\
+Qilu & 106,983 & 4,946 & 75 & 48\\
+Tiantan & 325,755 & 4,283 & 99 & 44\\
+Chifeng & 45,793 & 336 & 31 & 7\\
+\midrule
+Total & 698,052 & 10,069 & 225 & 109\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+We found no exact matches between external sites or against Xiehe validation. Xi'an contained 190 redundant negative copies. We retain the first occurrence of each signal. At Chifeng 226 windows matched Xiehe training inputs, including 89 of 440 positives. Five labels disagreed. All matches were in one directory containing 260 windows, 104 positive. Our primary analysis excludes this directory to also remove unmatched windows from the same recording (Table~\ref{tab:cohort}). We keep the full manifests and an exact-match exclusion as sensitivity analyses.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{boxplots.pdf}
+\caption{\textbf{How much do five training seeds change the scores?} We show the union of the Xiehe and four-site F1 leaders in each family. Boxes span the middle three values. A line marks the median and whiskers span the full range. Points from top to bottom within a row correspond to seeds 0, 1, 2, 3 and 42. Horizontal scales vary by panel to show within-site spread. Appendix~\ref{app:distributions} uses a common scale for all 39 configurations.}
+\label{fig:boxes}
+\end{figure*}
+
+\paragraph{Potential exposure during training.}
+We reconstructed the sampled indices through each selected epoch using the original seeded sampler. All 195 runs drew at least one matching input, and 192 drew a match with a positive Chifeng label. The largest count in a run was 102 distinct matches. These counts exclude pretraining.
+
+\section{Which Models Transfer?}
+\subsection{Comparing the leaders}
+EfficientNetV2-S ranks first on Xiehe for F1 (65.72\%) and AUROC (97.19\%). DenseNet-121 ranks fifth for F1 but first on all three external averages, with 34.84\% F1, 88.22\% AUROC and 29.87\% AP. Its F1 lead over ResNet-50 is just 0.29 points at Xi'an and 7.35 at Chifeng. At Xi'an, ResNet-50 leads in AUROC (75.48\%), whereas DenseNet-121 leads in F1 (21.05\%). At Tiantan, ResNet-50 leads in AP (27.47\%).
+
+Within the fine-tuned family, BrainPro leads at Xiehe (47.80\% F1) but CBraMod performs better at all four external sites. Their mean F1 scores are 17.46\% and 21.47\%, respectively. TCFormer leads the classifiers trained from scratch on external F1 (11.78\%) and ST-EEGFormer-S leads the frozen probes (10.95\%). These comparisons depend on the representation and training budget in Section~\ref{sec:protocol}.
+
+\paragraph{Dispersion within a hospital.}
+EfficientNetV2-S spans 64.90--66.81\% F1 at Xiehe and 9.60--22.28\% at Xi'an (Figure~\ref{fig:boxes}). At Chifeng, the five DenseNet-121 scores range from 10.98\% to 24.69\%. Its median of 17.03\% is below the mean of 18.47\%. A boxplot with five observations summarizes just those runs. It gives no measure of uncertainty across patients.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{stability.pdf}
+\caption{\textbf{Which rankings persist?} Left, Spearman correlations computed separately within each family. The last column compares rankings by Xiehe and four-site mean F1. Right, each point compares two sources of variation in F1 points for one configuration. The horizontal axis measures SD across hospital means. The vertical axis averages the five-seed SDs of the four hospitals. The dashed line marks equality.}
+\label{fig:stability}
+\end{figure*}
+
+\subsection{Global agreement and local reversals}
+We rank configurations by five-seed means with midranks for ties. Spearman correlations between Xiehe and the four-site mean round to 0.97 for F1, AUROC and AP. All five top configurations by source F1 remain in the external top five, though only ResNet-50 keeps its rank. The Xiehe F1 ordering reverses for 47 of 741 pairs on the external mean, 224 at Chifeng and 50 at Tiantan. Pairs share configurations, so the counts are descriptive. Figure~\ref{fig:siteranks} shows the complete rankings.
+
+\paragraph{Within-family agreement.}
+Of 176 same-family pairs, 18 reverse on the external mean (10.2\%), compared with 29 of 565 across families (5.1\%). Among the eleven EEG and time-series models trained from scratch, the correlation reaches 0.97 at Tiantan but falls to $-0.49$ at Chifeng. Image backbones retain a correlation of 0.85 there (Figure~\ref{fig:stability}).
+
+\paragraph{Site and seed variation.}
+Recomputing the ranking for each seed separately gives correlations of 0.42--0.54 at Chifeng and 0.95--0.97 at Tiantan. The median SD across hospital means is 9.04 F1 points. The median of the mean within-site seed SDs is 1.14 points. Site variation is larger for all 39 configurations. The sites differ in case mix and prevalence, so the contrast cannot isolate a hospital effect.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{burden.pdf}
+\caption{\textbf{The effect of class proportions on F1.} Left, each segment joins the observed five-seed mean (filled) to a calculation at 1\% prevalence (open) with the same class-conditional decision rates. Right, false positives per 1,000 negative windows for DenseNet-121 (solid circles) and EfficientNetV2-S (open squares). Points give seed means and lines span the five seeds.}
+\label{fig:burden}
+\end{figure*}
+
+\input{choice_rows}
+\subsection{Choosing a model using only Xiehe}
+Can the source scores guide selection even when the top rank changes? Within each family we select the configuration with the highest mean Xiehe F1 on four seeds. We evaluate its external mean F1 on the remaining seed, rotating the held-out seed five times. The evaluation uses the same recordings in every rotation. This separates training seeds at selection and evaluation, but cannot test selection on new patients.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Selecting within a family.} Mean external F1 (\%) for a uniform draw over configurations, the Xiehe choice and the best configuration in hindsight. The gap is the shortfall of the Xiehe choice in points. The best in hindsight requires target labels.}
+\label{tab:choice}
+\footnotesize
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Family & Uniform & Xiehe & Hindsight & Gap \\
+\midrule
+\choicerows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Among image backbones the rule selects EfficientNetV2-S three times and ResNet-50 twice. The mean exceeds a uniform draw by 8.06 points yet falls 3.96 points short of hindsight (Table~\ref{tab:choice}). For frozen probes the shortfall is only 0.25 points. A small gap can also reflect a low ceiling. The best probe in hindsight averages only 11.20\% F1.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{adaptation.pdf}
+\caption{\textbf{Fine-tuning gains depend on the site and metric.} Cells give the mean paired difference in percentage points between each fine-tuned encoder and its frozen linear probe. Warm cells indicate a loss. The final column weights the four external hospitals equally. Each pair uses the same initialization source and seed. The two LEAF rows share an architecture.}
+\label{fig:adapt}
+\end{figure*}
+
+\subsection{Which errors drive the F1 gap?}
+Positive prevalence ranges from 0.23\% at Xi'an to 4.62\% at Qilu. Median F1 ranges from 0.95\% to 18.49\% at these two sites. At Xi'an, 11 configurations recall less than 5\% of positives. At Chifeng, 16 do. Small SDs at such low scores can reflect a near-constant prediction. Appendix~\ref{app:trivial} checks both extremes.
+
+\paragraph{A common-prevalence diagnostic.}
+Let $r$ be recall, $f$ the false-positive rate and $\pi$ the fraction of positives. Substituting the corresponding fractions of true positives, false positives and misses gives
+\[
+ F_1(\pi)=\frac{2\pi r}{\pi(1+r)+(1-\pi)f}.
+\]
+We evaluate this expression at $\pi=0.01$ for each seed and site before averaging (Figure~\ref{fig:burden}). One percent lies inside the observed range. This calculation holds the measured rates fixed. It neither fits a new threshold nor predicts how a population change would alter those rates.
+
+For DenseNet-121, observed F1 is 59.44\% at Qilu and 40.41\% at Tiantan. The ordering reverses at common prevalence, with 30.91\% and 34.89\%, respectively. At Tiantan, recall is slightly higher (67.13\% versus 65.06\%) and false positives are less frequent (22.01 versus 26.15 per 1,000 negatives). These two advantages are insufficient to offset the difference in prevalence on the original samples.
+
+\paragraph{Why prevalence alone falls short.}
+DenseNet-121 recalls only 13.49\% at Xi'an and 13.81\% at Chifeng. At 1\% prevalence their F1 values remain just 23.00\% and 19.67\%. The problem extends to ranking at Xi'an, where DenseNet-121 has 71.37\% AUROC. Chifeng is different. AUROC reaches 91.01\%, yet the Xiehe cutoff misses most positives. This is a reason to measure threshold behavior separately from discrimination.
+
+
+
+\subsection{When does fine-tuning help?}
+We compare six pretrained initializations with their frozen linear probes, using the same seeds and input conventions within each pair. Each configuration selects its own checkpoint and cutoff on Xiehe. The difference therefore describes the entire adaptation procedure. It includes head and optimization choices.
+
+Across 30 encoder--seed pairs, fine-tuning improves four-site mean F1 in 30, AUROC in 29 and AP in 30. The mean gains are 8.04, 9.54 and 6.53 points, respectively. Disaggregating gives 110 F1 wins in 120 site-specific comparisons (Figure~\ref{fig:adapt}). The losses concentrate in two cells. ELM loses 7.90 F1 points and 13.79 AUROC points at Chifeng. LEAF-Instruct loses 0.74 F1 points at Xi'an even though AUROC rises 1.50 points on average. In both cases every seed loses F1. A change in threshold alone cannot change AUROC.
+
+\paragraph{An unmatched pair.}
+The REVE probe normalizes each window, whereas the fine-tuned model uses recording statistics. We report both configurations and separate this contrast from the matched analysis. Fine-tuning trails by 3.20 external F1 points, with a lower score in every seed. Two runs required FP32 retries (Appendix~\ref{app:inputs}). Restricting the comparison to the other three runs would raise fine-tuned REVE's mean from 5.83\% to 6.70\%. The full result includes both numerically unstable runs.
+
+\subsection{Which comparisons survive a change of sample?}
+Five training seeds reuse the same held-out data. At Chifeng one directory supplies 184 of 336 positives. At Xi'an one supplies 240 of 504. We quantify sensitivity to this concentration while keeping all fitted scores fixed.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{uncertainty.pdf}
+\caption{\textbf{Paired recording sensitivity.} Diamonds mark mean F1 differences. Thin lines show the central 95\% of 10,000 paired directory bootstrap draws. Thick bands span single-directory deletions. Positive values favor the first model. We resample directories within each hospital, keeping seed and model predictions paired. These contrasts are exploratory.}
+\label{fig:intervals}
+\end{figure*}
+
+\paragraph{Resampling unit.}
+We sample recording directories with replacement within each site, using its original directory count \citep{field2007}. We use the same multiplicity for all windows in a directory across all configurations and seeds. We then sum confusion counts, compute F1 per seed and site, and average. We use 10,000 draws with positive windows at every site. Five Chifeng draws required replacement. We also delete each of the 225 directories individually. This targets sample composition conditional on the observed sites and fitted runs. The intervals exclude retraining variation. They are neither patient-level intervals nor simultaneous comparisons among 39 configurations.
+
+\paragraph{Comparing two image backbones.}
+DenseNet-121 beats EfficientNetV2-S on four-site F1 in all five seeds. Its 3.89-point lead has a paired bootstrap interval of $[0.61,7.27]$ (Figure~\ref{fig:intervals}). The difference ranges from 1.79 to 5.71 points after single-directory deletions. At Chifeng the interval is $[2.12,11.41]$. At each other site it includes zero. Comparing DenseNet-121 with the external runner-up ResNet-50 yields a smaller lead of 2.18 points with interval $[-1.96,5.29]$. We chose these contrasts after inspecting the rankings. Intervals are conditional on the fitted runs and unadjusted for selection.
+
+\paragraph{Comparing two fine-tuned encoders.}
+CBraMod beats BrainPro on four-site F1 in all five seeds. The 4.01-point average difference has an interval of $[-0.08,6.19]$. At Chifeng the difference is 8.85 points, with interval $[-2.58,12.98]$. Here agreement across seeds coexists with sensitivity to which recordings are included.
+
+\paragraph{How stable is first place?}
+We rank all 39 configurations in each paired draw. DenseNet-121 ranks first on four-site F1 in 89.25\% of draws, ResNet-50 in 10.66\% and EfficientNetV2-S in 0.09\%. On Xi'an alone DenseNet-121 ranks first in 49.94\%. These frequencies describe the observed recording pool. They cannot predict a winner at an unseen hospital.
+
+\subsection{Overlap and hospital weighting}
+DenseNet-121 scores 35.06\% F1 at Chifeng on the original manifest, 21.43\% after removing exact matches and 18.47\% after excluding the recording directory. ResNet-50 moves from 35.70\% to 16.31\% to 11.12\%. The ordering therefore changes with the exclusion rule. Removing 104 positives also changes the case mix. The change in score cannot identify a memorization effect.
+
+Pooling windows gives DenseNet-121 47.39\% F1 and ResNet-50 46.05\%. Qilu and Tiantan contribute 9,229 of the 10,069 positives. Equal hospital weights give the smaller sites greater influence and reduce both aggregate scores. DenseNet-121 still leads after omitting any one site, with three-site means ranging from 26.64\% without Qilu to 40.30\% without Chifeng.
+
+\section{Limitations and Conclusion}
+The supplied labels may reflect different annotation practices. Pretraining overlap, adjacent windows and multiple recordings per person remain possible. Available identifiers cannot establish patient independence, and access to the original EEG and fitted checkpoints is restricted. Our common schedule also need not optimize each architecture. We compare fitted configurations and cannot isolate the effect of architecture alone.
+
+On these data, the source ranking identifies a useful shortlist. It misses the eventual F1 winner in two of four families. Even the winner at all four sites is sensitive to recording selection at Xi'an. A useful comparison therefore reports individual sites, variability across seeds and sensitivity to which recordings enter each site.
+
+\section*{Impact Statement}
+False positives and missed positives incur different costs. Several consecutive windows may correspond to one event. Clinical use would require patient-level evaluation against a validated target and event-level measures of workload. We release aggregate scores and counts while withholding individual recordings, identifiers and predictions.
+
+\section*{AI Disclosure Statement}
+An OpenAI coding assistant helped implement and run experiments, audit overlaps, analyze results, find literature, generate plotting code and draft this preprint. Figures use measured aggregates. The authors still need to review the manuscript, analyses and references before submission.
+
+\bibliography{references}
+\bibliographystyle{icml2027}
+\clearpage
+\appendix
+\onecolumn
+\input{adapters}
+\end{document}
