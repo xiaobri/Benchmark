@@ -6,6 +6,8 @@ import subprocess
 import unicodedata
 from statistics import mean, stdev
 
+from gaps import paper_tables
+from study import Study
 from transfer import FIVE, N_MODELS, ROOT, SITES, VIEWS, check, read
 
 
@@ -54,6 +56,28 @@ def verify_chifeng(pages: list[str], roster: dict) -> int:
     return count
 
 
+def verify_diagnostics(pages: list[str]) -> int:
+    """Compare the three diagnostic tables, including signed rate contributions."""
+    lines = paper_tables(Study()).splitlines()
+    count = 0
+    for name, caption in (("trainingrows", "Learning progress and threshold diagnostics."),
+                          ("gaprows", "External F1 advantage of EfficientNetV2-S in points."),
+                          ("timingrows", "Paired input controls.")):
+        body = next(p for p in pages if caption in p).split(caption, 1)[1]
+        start = next(i for i, line in enumerate(lines) if name in line) + 1
+        for row in lines[start:]:
+            if row == "}":
+                break
+            model = row.split(" & ")[0]
+            match = next(x.strip() for x in body.splitlines() if x.strip().startswith(model + " "))
+            pattern = r"[+−-]?\d+\.\d{2}"
+            expected_scores = re.findall(pattern, row)
+            check(re.findall(pattern, match.replace("−", "-")) == expected_scores, (name, model))
+            count += len(expected_scores)
+    check(count == 91, "diagnostic coverage")
+    return count
+
+
 def main() -> None:
     content = subprocess.check_output(
         ["pdftotext", "-layout", str(ROOT / "paper/main.pdf"), "-"], text=True, encoding="utf-8")
@@ -77,6 +101,7 @@ def main() -> None:
             total += len(values)
     check("??" not in content and "TBD" not in content, "unresolved LaTeX markup")
     print(f"Verified {total} numeric entries and {len(order)} rank transitions in the PDF.")
+    print(f"Verified {verify_diagnostics(pages)} values in the three diagnostic tables.")
     print(f"Verified {verify_chifeng(pages, roster)} Chifeng sensitivity scores in the appendix.")
 
 

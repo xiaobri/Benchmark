@@ -39,10 +39,25 @@ We checked the training budget and validation metrics of all 5,850 epochs agains
 | [selection_sensitivity.csv](selection_sensitivity.csv) | 195 | Change in validation AP from extending the search beyond epoch 20 and F1 cost of selecting by AP. The F1-only diagnostic uses the earliest tied maximum |
 | [model_choice.csv](model_choice.csv) | 20 | Within each family choose by mean Xiehe F1 over four seeds, then use the fifth seed for external evaluation. Uniform and hindsight values use that same fifth seed |
 | [directories.csv](directories.csv) | 4 | Directory counts, positive concentration and bootstrap draws redrawn for lack of positives |
-| [recording_sensitivity.csv](recording_sensitivity.csv) | 210 | F1 and three paired differences, with bootstrap quantiles and single-directory deletion extrema |
+| [recording_sensitivity.csv](recording_sensitivity.csv) | 230 | F1 and seven paired differences, with bootstrap quantiles and single-directory deletion extrema |
 | [recording_ranks.csv](recording_ranks.csv) | 195 | F1 rank quantiles and top-one and top-five frequencies in the same resamples |
+| [thresholds.csv](thresholds.csv) | 156 | Maximum F1 and maximum recall for twelve false-positive budgets, averaged over five seeds within each external site |
+| [input_controls.csv](input_controls.csv) | 168 | AUROC by training seed for each model, site and input condition on the paired diagnostic sample |
 
 Use descending midranks for ties. Pair reversals exclude pairs tied on either side. The five rotations for model selection share recordings and training runs. The hindsight comparison uses external outcomes and is unavailable when selecting a model.
+
+## Diagnostic replay
+
+**Full samples.** [Threshold audit](../../tools/threshold_audit.py) verifies the transferred confusion counts, AUROC and AP for all 780 primary hospital evaluations before sweeping scores. Every distinct score group enters together. Each column `recall_b` allows at most b false positives per 1,000 negatives, rounding the count down. The thresholds use evaluation labels. They serve only to diagnose score separation. Authorized users with matching retained labels and probabilities can run `python3 tools/threshold_audit.py INPUT OUTPUT.csv` using the directory layout in the module docstring.
+
+**Paired subset.** [Input transformations](../../tools/input_controls.py) use all retained positives plus 4,096 negatives per site, sampled without replacement. Total sample size is 26,453. We applied offsets to scaled inputs in their original lead order, before the model-specific channel permutation and ten-point pooling when applicable. NumPy 2.2.6 generates one fixed design per site using seeds 2027 through 2030 in the order Xi’an, Qilu, Tiantan, Chifeng. The same subset and transformations serve all training seeds. Each 20 ms block has ten samples at 500 Hz or four at 200 Hz. Every offset is drawn uniformly from 1 through 199 blocks.
+
+- `intact` uses unmodified signals. The two shift endpoints apply a shared offset or a separate offset to each lead.
+- `partial_k` draws on a nested permutation of the other 18 leads per window. Exactly k receive their own offsets. The remainder use the offset of the first lead, Fp1. Coincident draws are possible.
+- `shuffle_time` preserves simultaneous blocks across leads and changes their temporal order. `shuffle_leads` randomizes channel positions, preserving entire time series.
+- The five basic conditions cover six models at four hospitals. Six intermediate conditions cover EfficientNetV2-S and CBraMod. Each cell has five training seeds. AUROC is computed separately for every site and seed. Figure 1 averages sites within seeds before computing mean and sample SD.
+
+Only aggregate scores are public. Private replay requires the original preprocessing, checkpoints and windows. The optional transform tests use PyTorch (2.4.0 for the experiments). [Table calculations](../../tools/gaps.py) use the released counts to decompose F1 at each original operating point, averaging over both orders of substituting recall and false-positive rate. This avoids applying the nonlinear F1 formula to averaged rates.
 
 ## Hospital audit
 
@@ -62,7 +77,7 @@ The sampling check counts distinct matches through each downstream checkpoint. `
 
 We use NumPy's default generator with seed 2027. Within each hospital, draw as many directories as observed, with replacement. Apply the same multiplicities across all models and seeds, sum counts and compute F1 per seed. Five Chifeng draws had zero positives and were redrawn. For 10,000 valid draws, report linear 2.5% and 97.5% quantiles and split tied positions equally at a rank boundary. For each deletion, remove one complete directory and keep the hospital weights fixed. These are conditional sensitivity analyses. Directories may include correlated samples and cannot establish patient independence.
 
-The three paired differences use DenseNet-121 minus EfficientNetV2-S, DenseNet-121 minus ResNet-50, and fine-tuned CBraMod minus fine-tuned BrainPro. We chose the contrasts after observing the rankings. They quantify sensitivity to the recording sample for those comparisons. The intervals have no adjustment for multiple comparisons.
+The seven paired comparisons include DenseNet-121 against EfficientNetV2-S and ResNet-50, CBraMod against BrainPro, and EfficientNetV2-S against LowFormer-E2, CBraMod, BrainPro and TCFormer. We chose the contrasts after observing the rankings. They quantify sensitivity to the recording sample for those comparisons. The intervals have no adjustment for multiple comparisons.
 
 ## Scope of verification
 

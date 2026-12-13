@@ -27,7 +27,7 @@
 {\begin{minipage}{\textwidth}
 \centering
 \includegraphics[width=\linewidth]{overview.pdf}
-\captionof{figure}{\textbf{A model selected at one hospital can lose its lead at all four others.} We train at Xiehe and transfer each run's checkpoint and cutoff unchanged. Bars show DenseNet-121 minus EfficientNetV2-S in five-seed mean F1. The last row weights the four external hospitals equally. The electrodes and traces illustrate the input format.}
+\captionof{figure}{\textbf{Disrupting relative timing reverses the ranking at all four hospitals.} We circularly shift all 19 leads together, then give increasing numbers of leads independent offsets. (a) Curves show four-site mean AUROC over five seeds, with one sample SD shaded. Traces are schematic. (b) Each line shows the gap over the same eight conditions. We use a paired subset of 26,453 windows for this diagnostic. Tables~\ref{tab:source} and~\ref{tab:transfer} use unmodified inputs.}
 \label{fig:overview}
 \end{minipage}}
 \vskip 0.14in
@@ -35,19 +35,18 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-How reliably can one hospital select an EEG classifier for use at other hospitals? We compare 39 configurations over five seeds. We choose each checkpoint and decision threshold at Xiehe and apply both unchanged to 698,052 windows from four external hospitals. The source and mean external F1 rankings agree closely ($\rho=0.97$) and identify the same top five. Yet DenseNet-121, fifth at Xiehe, beats the source winner at all four hospitals. It averages 34.84\% F1 and 88.22\% AUROC, a lead of 3.89 F1 points over EfficientNetV2-S. Fine-tuning improves mean external F1 in all 30 matched encoder--seed pairs. Two encoders still lose F1 at a specific hospital in every seed. We release per-seed results and code to assess ranking stability, threshold transfer and sensitivity to recording selection.
+Can validation at one hospital identify the best EEG classifier for another? We compare 39 configurations across five hospitals and five training seeds. On 698,052 external windows, the five highest-ranked configurations by source F1 remain the top five on average, but the winner changes. DenseNet-121 rises from fifth to first. The source winner, EfficientNetV2-S, exceeds the strongest fine-tuned EEG encoder, CBraMod, by 9.48 external F1 points. The advantage comes from fewer false positives at similar recall. Even with a separate optimal cutoff at each hospital, CBraMod trails the transferred EfficientNetV2-S. A controlled test reveals a limit to this advantage. When we disrupt timing across leads, the AUROC ordering reverses at all four sites. We release aggregate results and code for each analysis.
+
 \end{abstract}
 
 \input{source_table}
 
 \section{Introduction}
-Selecting a classifier for another hospital requires two decisions. Which model should the hospital use, and which scores should count as positive? The first depends on how well local rankings predict performance elsewhere. The second depends on the errors a fixed threshold makes when the sample changes.
+Why does a network trained on photographs outperform a pretrained EEG encoder on a four-second EEG window? At Xiehe, an ImageNet-initialized EfficientNetV2-S reaches 65.72\% F1. BrainPro, the strongest fine-tuned EEG encoder there, reaches 47.80\%. What information supports this lead, and does it travel to other hospitals?
 
-Figure~\ref{fig:overview} illustrates the stakes. EfficientNetV2-S leads on Xiehe validation with 65.72\% F1. DenseNet-121 trails by 2.68 points. At the four external hospitals their ordering reverses, with gaps ranging from 0.43 points at Qilu to 7.95 at Chifeng. An aggregate rank correlation of 0.97 conceals that change of winner.
+We train at Xiehe and transfer each checkpoint and decision threshold unchanged to four hospitals. The best model in each of these two families changes. DenseNet-121 overtakes EfficientNetV2-S, and CBraMod overtakes BrainPro. This makes the choice of comparison consequential.
 
-We use a single window classification task to ask three questions. Can source validation identify a strong shortlist and choose among its members? Do gains from updating an EEG encoder survive a change of hospital? How much do the answers depend on class proportions, the operating threshold and the particular recordings evaluated?
-
-We compare four model families under one selection policy. We pair frozen and fine-tuned encoders, trace F1 differences to recall and false positives, and vary both the training seed and the set of recordings evaluated.
+We separate three questions. How well does the source ranking transfer? Can a different cutoff close the gap between image and EEG models? Which properties of the input sustain their performance? We trace F1 to false positives and misses, compare models under a common false-positive budget and perturb the same windows for six models (Figure~\ref{fig:overview}). We also measure how the conclusions vary across training seeds and recording samples.
 
 \section{Related Work}
 \paragraph{EEG benchmarking.}
@@ -112,7 +111,7 @@ EfficientNetV2-S leads Xiehe validation in F1 and AUROC. DenseNet-121 leads on a
 Among fine-tuned encoders, BrainPro leads at Xiehe (47.80\% F1), yet CBraMod wins at all four external sites. Their four-site means are 17.46\% and 21.47\%, respectively. TCFormer leads the classifiers trained from scratch (11.78\%) and ST-EEGFormer-S leads the frozen probes (10.95\%). The source winner thus retains the lead in two of four families.
 
 \paragraph{Dispersion within a hospital.}
-EfficientNetV2-S spans 64.90--66.81\% F1 at Xiehe and 9.60--22.28\% at Xi'an (Figure~\ref{fig:boxes}). At Chifeng, the five DenseNet-121 scores range from 10.98\% to 24.69\%. Its median of 17.03\% is below the mean of 18.47\%. A boxplot with five observations summarizes just those runs. It gives no measure of uncertainty across patients.
+EfficientNetV2-S spans 64.90--66.81\% F1 at Xiehe and 9.60--22.28\% at Xi'an (Figure~\ref{fig:boxes}). Each box describes variation over five training seeds, conditional on the same recordings.
 
 \begin{figure*}[t]
 \centering
@@ -122,13 +121,9 @@ EfficientNetV2-S spans 64.90--66.81\% F1 at Xiehe and 9.60--22.28\% at Xi'an (Fi
 \end{figure*}
 
 \paragraph{Rank agreement.}
-We rank configurations by five-seed means with midranks for ties. Across all 39 configurations, the Spearman correlations between Xiehe and the four-site ordering round to 0.97 for F1, AUROC and AP. All five source leaders by F1 remain in the top five. Only ResNet-50 retains its rank. The source F1 ordering reverses in 47 of 741 pairs on the external mean, 224 at Chifeng and 50 at Tiantan. The pairs share models (Appendix~\ref{app:ranks}).
+The source and four-site rankings by five-seed mean F1 correlate strongly (Spearman $\rho=0.97$, with midranks for ties). The same five image backbones lead both rankings, yet only ResNet-50 keeps its rank. Within families, 18 of 176 pairs reverse order (10.2\%), compared with 29 of 565 across families (5.1\%). Selecting by source F1 on four seeds and testing on the fifth costs 3.96 points relative to the best image model in hindsight (Appendix~\ref{app:choice}).
 
-\paragraph{Within-family agreement.}
-Of 176 same-family pairs, 18 reverse on the external mean (10.2\%), compared with 29 of 565 across families (5.1\%). Among the eleven EEG and time-series models trained from scratch, the correlation reaches 0.97 at Tiantan but falls to $-0.49$ at Chifeng. Image backbones retain a correlation of 0.85 there (Figure~\ref{fig:stability}).
-
-\paragraph{Site and seed variation.}
-Recomputing the ranking for each seed separately gives correlations of 0.42--0.54 at Chifeng and 0.95--0.97 at Tiantan. The median SD across hospital means is 9.04 F1 points. The median of the mean within-site seed SDs is 1.14 points. Site variation is larger for all 39 configurations. The sites differ in case mix and prevalence, so the contrast cannot isolate a hospital effect.
+Among the eleven EEG and time-series classifiers trained from scratch, $\rho$ reaches 0.97 at Tiantan but falls to $-0.49$ at Chifeng (Figure~\ref{fig:stability}). Across all 39 configurations the SD across hospital means exceeds the average within-hospital SD over seeds. Their medians are 9.04 and 1.14 F1 points, respectively. Prevalence and recording mix vary across sites.
 
 \begin{figure*}[t]
 \centering
@@ -137,26 +132,16 @@ Recomputing the ranking for each seed separately gives correlations of 0.42--0.5
 \label{fig:burden}
 \end{figure*}
 
-\input{choice_rows}
-\subsection{What does source-only selection cost?}
-Within each family, we choose the configuration with the highest mean Xiehe F1 on four seeds. We then evaluate its external F1 on the fifth seed and rotate the held-out seed. We compare this rule with a uniform draw over the family and the best choice in hindsight using external labels. The rotations hold out training seeds and reuse the same recordings.
+\subsection{Why does EfficientNetV2-S outperform EEG encoders?}
+\label{sec:advantage}
+\paragraph{Where the difference starts.}
+EfficientNetV2-S \citep{effnet} applies local convolutions to a $19\times200$ electrode--time array after reflection padding. CBraMod \citep{cbra} uses filtered 200~Hz signals and a pooled patch readout. By epoch five, the best validation AP of EfficientNetV2-S averages 64.40\%. CBraMod reaches 35.74\% by epoch 30. TCFormer receives the same pooled samples as EfficientNetV2-S and reaches 30.96\% AP. Pooling alone therefore falls short as an explanation. The training budget matters too. From epoch 20 to 30, BrainPro gains another 5.39 AP points, compared with just 0.53 for EfficientNetV2-S. Equal training draws may favor models that adapt quickly. LowFormer-E2, a recent image backbone with the same adapter, comes within 0.50 external F1 points. The paired recording interval for this gap spans zero ($[-1.58,2.85]$, Appendix~\ref{app:errors}).
 
-\begin{table}[ht]
-\centering
-\caption{\textbf{Selecting within a family.} Mean external F1 (\%) for a uniform draw over configurations, the Xiehe choice and the best configuration in hindsight. The gap is the shortfall of the Xiehe choice in points. The best in hindsight requires target labels.}
-\label{tab:choice}
-\footnotesize
-\setlength{\tabcolsep}{1.5pt}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Family & Uniform & Xiehe & Hindsight & Gap \\
-\midrule
-\choicerows
-\bottomrule
-\end{tabular*}
-\end{table}
+\paragraph{Different errors explain different gaps.}
+At the transferred cutoffs, EfficientNetV2-S and CBraMod have similar mean recall (36.65\% and 35.73\%). They produce 11.67 and 28.42 false positives per 1,000 negatives. Precision averages 30.76\% and 16.26\%, respectively. Replacing recall and false-positive rate in both orders and averaging their contributions assigns $+9.72$ F1 points to fewer false positives and $-0.24$ to recall. In contrast, recall accounts for 9.52 of 13.49 points against BrainPro and 16.23 of 19.17 against TCFormer (Table~\ref{tab:gaps}).
 
-Among image backbones, this rule selects EfficientNetV2-S three times and ResNet-50 twice. It gains 8.06 points over the uniform draw but falls 3.96 points short of hindsight (Table~\ref{tab:choice}). Fine-tuned encoders show a similar gap of 4.05 points. Among frozen probes the gap is only 0.25 points, in part because even the best probe in hindsight averages just 11.20\% F1.
+\paragraph{Could a new cutoff close the gap?}
+We sweep every distinct score at each site separately for each seed. Even this optimistic use of external labels gives CBraMod 24.12\% F1, below EfficientNetV2-S at its original threshold (30.95\%). At a common ceiling of ten false positives per 1,000 negatives, the two recover 22.30\% and 31.12\% of positives, respectively. The advantage persists in the high-scoring tail. EfficientNetV2-S leads on four-site F1 in all five seeds. The 9.48-point gap has a paired recording interval of $[5.88,17.04]$.
 
 \begin{figure*}[t]
 \begin{minipage}[t]{.485\linewidth}
@@ -173,25 +158,20 @@ Among image backbones, this rule selects EfficientNetV2-S three times and ResNet
 \end{minipage}
 \end{figure*}
 
-\subsection{Which errors drive the F1 gap?}
-Positive prevalence ranges from 0.23\% at Xi'an to 4.62\% at Qilu. Median F1 ranges from 0.95\% to 18.49\% at these two sites. At Xi'an, 11 configurations recall less than 5\% of positives. At Chifeng, 16 do. Small SDs at such low scores can reflect a near-constant prediction. Appendix~\ref{app:trivial} checks both extremes.
+\paragraph{Which signal properties matter?}
+We rotate all leads by a common random offset within each window, preserving their alignment. We then rotate increasing numbers of leads independently (Appendix~\ref{app:controls}). This preserves each lead's circular waveform. EfficientNetV2-S leads CBraMod by 4.03 AUROC points under a common shift and just 0.17 at six independently shifted leads. At nine it trails by 1.63. Four seeds already favor CBraMod at six leads, so the mean crossing is sensitive to training randomness. With all offsets independent, EfficientNetV2-S trails by 5.08 (Figure~\ref{fig:overview}). The reversal holds for each hospital mean and each four-site seed mean.
 
-\paragraph{A common-prevalence diagnostic.}
-Let $r$ be recall, $f$ the false-positive rate and $\pi$ the fraction of positives. Substituting the corresponding fractions of true positives, false positives and misses gives
-\[
- F_1(\pi)=\frac{2\pi r}{\pi(1+r)+(1-\pi)f}.
-\]
-We evaluate this expression at $\pi=0.01$ for each seed and site before averaging (Figure~\ref{fig:burden}). One percent lies inside the observed range. This calculation holds the measured rates fixed. It neither fits a new threshold nor predicts how a population change would alter those rates.
+One explanation is that local filters detect coincident changes across leads. Both models lose about 7.45 points when we permute electrode positions instead. Their responses diverge most clearly when relative timing changes. CBraMod changes by only $+0.03$ points between the two endpoints, yet shuffling the order of 20~ms blocks jointly across leads reduces its AUROC from 81.26\% to 63.41\%. It still relies on temporal order. BrainPro also loses 15.97 points under independent shifts relative to a common shift. Sensitivity varies even among EEG encoders.
 
-For DenseNet-121, observed F1 is 59.44\% at Qilu and 40.41\% at Tiantan. The ordering reverses at common prevalence, with 30.91\% and 34.89\%, respectively. At Tiantan, recall is slightly higher (67.13\% versus 65.06\%) and false positives are less frequent (22.01 versus 26.15 per 1,000 negatives). These two advantages are insufficient to offset the difference in prevalence on the original samples.
+\subsection{How do hospital differences affect F1?}
+At Chifeng, CBraMod beats EfficientNetV2-S by 3.39 F1 points. Its 24.40\% recall versus 8.69\% outweighs its higher false-positive rate. At Qilu the two have similar recall (54.38\% versus 56.54\%), yet CBraMod makes 56.27 false positives per 1,000 negatives versus 17.00. The F1 gap favors EfficientNetV2-S by 19.05 points.
 
-\paragraph{Why prevalence alone falls short.}
-DenseNet-121 recalls only 13.49\% at Xi'an and 13.81\% at Chifeng. At 1\% prevalence their F1 values remain just 23.00\% and 19.67\%. The problem extends to ranking at Xi'an, where DenseNet-121 has 71.37\% AUROC. Chifeng is different. AUROC reaches 91.01\%, yet the Xiehe cutoff misses most positives. This is a reason to measure threshold behavior separately from discrimination.
+With prevalence $\pi$, recall $r$ and false-positive rate $f$, we have $F_1=2\pi r/[\pi(1+r)+(1-\pi)f]$. We hold the rates fixed and set $\pi$ to 1\% per site and seed (Figure~\ref{fig:burden}). DenseNet-121 scores 59.44\% at Qilu and 40.41\% at Tiantan. The order reverses at common prevalence (30.91\% and 34.89\%). At Chifeng its AUROC reaches 91.01\%, yet it recalls only 13.81\% of positives. Appendix~\ref{app:trivial} examines near-constant decisions.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{uncertainty.pdf}
-\caption{\textbf{Paired recording sensitivity.} Diamonds mark mean F1 differences. Thin lines show the central 95\% of 10,000 paired directory bootstrap draws. Thick bands span single-directory deletions. Positive values favor the first model. We resample directories within each hospital, keeping seed and model predictions paired. These contrasts are exploratory.}
+\caption{\textbf{Paired recording sensitivity.} Diamonds mark mean F1 differences. Thin lines show the central 95\% of 10,000 paired directory bootstrap draws. Thick bands span single-directory deletions. Positive values favor the first model. We keep seed and model predictions paired within each hospital.}
 \label{fig:intervals}
 \end{figure*}
 
@@ -208,8 +188,7 @@ At Xi'an, LEAF-Instruct gains 1.50 AUROC points but loses 0.74 F1 points. At the
 
 Qilu yields the largest F1 gain for each encoder. Omitting Qilu reduces the mean gain from 8.04 to 4.53 points. All 30 paired gains remain positive regardless of which single hospital we omit (Appendix~\ref{app:paired}).
 
-\paragraph{An unmatched pair.}
-The REVE probe normalizes each window, whereas the fine-tuned model uses recording statistics. We report both configurations and separate this contrast from the matched analysis. Fine-tuning trails by 3.20 external F1 points, with a lower score in every seed. Two runs required FP32 retries (Appendix~\ref{app:inputs}). Restricting the comparison to the other three runs would raise fine-tuned REVE's mean from 5.83\% to 6.70\%. The full result includes both numerically unstable runs.
+REVE uses different normalization for its two readouts. We retain both rows and exclude this unmatched comparison from the six pairs (Appendix~\ref{app:inputs}).
 
 \subsection{Which findings survive a change of sample?}
 Five seeds reuse the same evaluation windows. One recording directory contributes 240 of 504 positives at Xi'an and another contributes 184 of 336 at Chifeng. We resample directories within each hospital 10,000 times, keeping windows, seeds and models paired \citep{field2007}. Intervals below are the central 95\% of those draws conditional on the fitted models and sites. These exploratory contrasts were chosen after inspecting the rankings (Appendix~\ref{app:audit}).
@@ -221,16 +200,17 @@ DenseNet-121 beats EfficientNetV2-S on four-site F1 in every seed. Its 3.89-poin
 DenseNet-121 ranks first in 89.25\% of four-site draws, followed by ResNet-50 (10.66\%) and EfficientNetV2-S (0.09\%). On Xi'an alone, DenseNet-121 leads in 49.94\%. These frequencies depend on the observed recording pool.
 
 \section{Limitations and Conclusion}
-The supplied labels may reflect different annotation practices. Available identifiers cannot establish patient independence, and pretraining overlap remains possible. The common schedule need not optimize each architecture. Data access restrictions prevent public retraining from the released aggregates alone.
+Our comparisons combine initialization, signal processing, architecture and optimization. Training draws are matched, but computation and pretraining data differ. The perturbations measure input sensitivity. They cannot identify a physiological cause or isolate the effect of pretraining. Patient independence, annotation consistency and pretraining overlap remain unverified.
 
-Source validation identifies the same five leading configurations by mean F1, yet it misses the external winner in two of four families. For comparisons across hospitals, we recommend reporting both fixed-threshold errors and score rankings by site, along with separate assessments of training randomness and recording sensitivity.
+Source validation preserves the shortlist but misses the external winner. EfficientNetV2-S makes fewer false positives than CBraMod and detects more positives than BrainPro. Its lead over CBraMod in AUROC disappears when we disrupt relative timing across leads.
 
 \section*{Impact Statement}
-False positives and missed positives incur different costs. Several consecutive windows may correspond to one event. Clinical use would require patient-level evaluation against a validated target and event-level measures of workload. We release aggregate scores and counts while withholding individual recordings, identifiers and predictions.
+Adjacent positive windows may represent one event. Clinical use would require a validated target, patient-level evaluation and event-level workload measures. We withhold recordings, identifiers and individual predictions.
 
 \section*{AI Disclosure Statement}
-An OpenAI coding assistant helped implement and run experiments, audit overlaps, analyze results, find literature, generate plotting code and draft this preprint. Plots use measured aggregates. The EEG traces in Figure~\ref{fig:overview} are schematic. The authors still need to review the manuscript, analyses and references before submission.
+An OpenAI coding assistant helped run experiments, audit data, analyze results, search literature, generate plots and draft the manuscript. The analyses and text await author review.
 
+\clearpage
 \bibliography{references}
 \bibliographystyle{icml2027}
 \clearpage

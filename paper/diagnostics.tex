@@ -1,0 +1,80 @@
+\input{gap_rows}
+\section{What separates the image and EEG models?}\label{app:errors}
+\subsection{Choice of comparators and training budget}
+We selected six configurations after inspecting the main results. EfficientNetV2-S and DenseNet-121 lead the source and external rankings, respectively. LowFormer-E2 \citep{lowformer} is a recent image model with the same input layout. BrainPro \citep{brainpro} and CBraMod lead the fine-tuned group at the source and across sites. TCFormer \citep{tcformer} leads the group trained from scratch. Conclusions about these configurations need not extend to other members of their families.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Learning progress and threshold diagnostics.} All entries are percentages. Left, best validation AP reached by epoch $t$ within each seed, averaged over seeds. Right, four-site means. Fixed F1 uses the source cutoff. Best F1 and recall at a false-positive rate (FPR) of at most 1\% use external labels separately for each seed and site.}
+\label{tab:budget}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Xiehe AP}&\multicolumn{3}{c}{External hospitals}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Configuration & $t=5$ & $t=20$ & $t=30$ & Fixed F1 & Best F1 & Recall at FPR $\leq 1\%$\\
+\midrule
+\trainingrows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Between epochs 20 and 30, the best AP improves by 0.53 points for EfficientNetV2-S and 5.39 for BrainPro. The common schedule may favor models that adapt early. Longer training or a separate learning-rate search could change these comparisons. The 30-epoch histories cannot quantify that effect.
+
+\subsection{Threshold sweep and error decomposition}
+For each retained test sample we sort continuous scores and allow a cut only between distinct values. We include the empty and full sets. For $N_-$ negatives, we maximize recall subject to at most $\lfloor0.01N_-\rfloor$ false positives. The best F1 and constrained recall may use different cutoffs. These are optimistic diagnostics conditional on the sample. They leave the 195 checkpoints and all results in Tables~\ref{tab:source} and~\ref{tab:transfer} unchanged.
+
+Let $g(r,f)$ be F1 at the site's observed prevalence, $A$ be EfficientNetV2-S and $B$ the comparator. Starting at $B$, replace recall and FPR one at a time with those of $A$. Average over the two orders. With $g_{ij}=g(r_i,f_j)$,
+\[
+ C_r = \tfrac12[(g_{AB}-g_{BB})+(g_{AA}-g_{BA})],\qquad
+ C_f = \tfrac12[(g_{BA}-g_{BB})+(g_{AA}-g_{AB})].
+\]
+Then $C_r+C_f=g_{AA}-g_{BB}$. We compute each component per site and seed before averaging. The mixed rates need not describe any attainable threshold. This is an accounting identity. In particular, a higher mean recall can have a negative component when recall falls at sites where those losses cost more F1.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{External F1 advantage of EfficientNetV2-S in points.} The last column shows the central 95\% of paired directory bootstrap draws for the total difference (Appendix~\ref{app:audit}). Totals and components are rounded independently.}
+\label{tab:gaps}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Comparator & Total gap & Recall & False-positive rate & Paired interval\\
+\midrule
+\gaprows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+\section{Testing dependence on the timing of EEG leads}\label{app:controls}
+\subsection{Paired inputs and shift schedule}
+At each external hospital we use all retained positives and sample 4,096 negatives without replacement. This gives 10,069 positive and 16,384 negative windows. The same rows and offsets are reused across seeds and models. We use AUROC here because the sampling changes prevalence. The intact subset gives a 6.26-point gap between EfficientNetV2-S and CBraMod, close to the full-sample gap of 6.30 points.
+
+Each model receives its usual four-second input after scaling and any filtering or resampling. We apply perturbations before reordering the leads and before temporal pooling. A 20~ms block spans ten samples at 500~Hz or four at 200~Hz. For each window, draw 19 independent circular offsets uniformly from 1 to 199 blocks. First apply the first lead's offset to every lead. This changes the origin of time and preserves relative timing. Use a random permutation of the other 18 leads, assigning their own offsets to the first $k$ in that permutation. We use $k\in\{0,1,3,6,9,12,15,18\}$ for the pair in Figure~\ref{fig:overview} and the endpoints for four additional models. The subsets are nested within each window. At $k=18$ all 19 leads have independent offsets, which can occasionally coincide.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Paired input controls.} AUROC (\%) averaged over seeds and hospitals on the same subset. Each condition starts from the intact input. Under \emph{Blocks}, we permute all 200 time blocks in the same order across leads. Under \emph{Leads}, we permute the 19 channel positions and keep each time series intact. Neither operation is combined with a circular shift.}
+\label{tab:controls}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& &\multicolumn{2}{c}{Circular shifts}&\multicolumn{2}{c}{Permutation}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Configuration & Intact & Together & Separate & Blocks & Leads\\
+\midrule
+\timingrows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{What the controls distinguish}
+A shared rotation costs EfficientNetV2-S 2.86 AUROC points. Independent rotations cost another 9.08 points. The latter comparison controls for changing each lead's time origin. In contrast, shuffling lead positions costs EfficientNetV2-S and CBraMod almost exactly the same amount (7.44 and 7.45 points relative to intact inputs). The difference in their responses to timing disruption is therefore more specific than a general sensitivity to any channel perturbation.
+
+LowFormer-E2 loses 10.48 points from shared to independent shifts, while DenseNet-121 loses 6.57. These image models operate on the same regional ordering of electrodes and use local filters that can span neighboring rows. Regional order places frontal leads together, followed by left temporal, right temporal, centro-parietal and occipital groups. Adjacent rows need not be anatomically adjacent. CBraMod uses separate spatial and temporal attention \citep{cbra}. Our readout combines patch means and maxima. This may allow the model to use information from individual leads even when their timing changes. BrainPro and TCFormer also lose substantial AUROC under independent shifts, which rules out a simple distinction between image models and EEG models.
+
+\paragraph{Checks on the perturbation study.}
+We evaluated the intact subset again in the same batches as the perturbed windows. For each model, site and seed, the absolute change from stored intact AUROC on those rows was below 0.001 percentage points. The rotation gap is largest at Qilu. There EfficientNetV2-S drops from 88.34\% to 72.25\%, while CBraMod moves from 86.16\% to 86.27\%. At Chifeng the corresponding values are 85.52\% to 78.89\% and 81.73\% to 81.28\%.
+
+\paragraph{Limits of the intervention.}
+Independent shifts also move boundary discontinuities to different positions. The effect may include acquisition artifacts or padding cues. The five seeds vary fitted weights, while the sampled negatives and random perturbations stay fixed. Establishing a specific architectural cause would require crossed experiments that vary the initialization, adapter and receptive field separately.

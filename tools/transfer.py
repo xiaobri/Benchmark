@@ -16,6 +16,10 @@ VIEWS = ("full", "unique", "record")
 FIVE = (0, 1, 2, 3, 42)
 SITENAMES = ("Xi’an", "Qilu", "Tiantan", "Chifeng")
 N_MODELS = 39
+CONTRASTS = (("cbramod", "brainpro"), ("densenet121", "resnet50"),
+             ("densenet121", "efficientnet_v2_s"), ("efficientnet_v2_s", "lowformer_e2"),
+             ("efficientnet_v2_s", "cbramod"), ("efficientnet_v2_s", "brainpro"),
+             ("efficientnet_v2_s", "tcformer"))
 COHORTS = {"xian": (219711, 504), "qilu": (106983, 4946),
            "tiantan": (325755, 4283), "chifeng": (46053, 440)}
 
@@ -166,9 +170,7 @@ def verify_recordings(models: dict, paired: dict) -> None:
         for k in (1, 5):
             check(same(sum(float(r["top" + str(k)]) for r in group), k), (h, k))
     pairs = {(m, "") for m in models}
-    pairs.add(("densenet121", "efficientnet_v2_s"))
-    pairs.add(("cbramod", "brainpro"))
-    pairs.add(("densenet121", "resnet50"))
+    pairs.update(CONTRASTS)
     check(coverage == {(a, b, h) for a, b in pairs for h in (*SITES, "macro4")}, "intervals")
 
 

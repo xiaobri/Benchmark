@@ -6,10 +6,11 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle, Ellipse, Polygon, Rectangle
+from matplotlib.patches import Rectangle
 
+from input_controls import STEPS
 from study import FAMILIES, HOSPITALS, LABELS, MACRO, SOURCE, Study, ranks, spearman
-from transfer import FIVE, ROOT, check
+from transfer import FIVE, ROOT, SITES, check, read
 
 PAPER = ROOT / "paper"
 INK, MUTED, RULE = "#182B3D", "#435871", "#DBE3EA"
@@ -135,135 +136,108 @@ def rank_comparison(bench: Study) -> None:
     plt.close(fig)
 
 
-def electrode_schematic(ax: plt.Axes, x: float, y: float) -> None:
-    """Stylized 19-electrode plan and illustrative traces. No patient input."""
-    outline = "#214E70"
-    radius = 25
-    for side in (-1, 1):
-        ax.add_patch(Ellipse((x + side * radius, y), 6.6, 12.2, ec=outline, fc="#E2EFF7", lw=.95))
-    ax.add_patch(Polygon([(x - 5, y + 23), (x, y + 30), (x + 5, y + 23)],
-                         fc="#E2EFF7", ec=outline, lw=.95, joinstyle="round"))
-    ax.add_patch(Circle((x, y), radius, ec=outline, fc="#F3F9FD", lw=1.25))
-    for r in (10.6, 20.5):
-        ax.add_patch(Circle((x, y), r, ec="#ACC4D7", fc="none", lw=.48, ls=(0, (2, 2))))
-    for a in (0, np.pi/2):
-        ax.plot([x - radius*np.cos(a), x + radius*np.cos(a)],
-                [y - radius*np.sin(a), y + radius*np.sin(a)], color="#ACC4D7", lw=.55)
-    # Outer ring and inner 3 x 3 cross, with five example channels emphasized.
-    coords = [(x + 20.5*np.cos(a), y + 20.5*np.sin(a))
-              for a in np.arange(10) * np.pi/5]
-    coords += [(x + dx, y + dy) for dx in (-9.5, 0, 9.5) for dy in (-10.6, 0, 10.6)]
-    check(len(coords) == 19, "electrode count")
-    active = (2, 1, 0, 9, 8)
-    for i, pos in enumerate(coords):
-        ax.add_patch(Circle(pos, 2.05, fc=outline if i not in active else BLUE,
-                            ec="white", lw=.48, zorder=5))
-    # Schematic, deterministic signals. Use different phases, envelopes and peaks.
-    time = np.linspace(0, 1, 285)
-    rng = np.random.default_rng(1729)
-    for i, index in enumerate(active):
-        px, py = coords[index]
-        baseline = y + (2-i)*10
-        start = x + 38
-        ax.plot([px, x + 31, start], [py, baseline, baseline], color="#6797BF", lw=.7)
-        trace = (np.sin(2*np.pi*(7+i)*time + .68*i) * (.6 + .3*np.cos(11*time+i))
-                 + .42*np.sin(2*np.pi*(17+i)*time + i)
-                 + .25*np.sin(2*np.pi*29*time) + rng.normal(0, .17, len(time)))
-        trace += 1.65 * np.exp(-((time - .36 - i*.075)/.075)**2) * np.sin(2*np.pi*11*time)
-        ax.plot(start + time*51, baseline + 1.55*trace, color=BLUE, lw=.64)
-    ax.plot([x + 38, x + 89], [y - 29]*2, color=MUTED, lw=.55, marker="|", ms=2.4)
+PAIR = ("efficientnet_v2_s", "cbramod")
+INTERVENTIONS = ("joint_shift", *(f"partial_{k}" for k in STEPS), "separate_shifts")
+PAIR_INKS = ("#B94817", "#175BA8")
+GRAPHITE = "#24374C"
 
 
-def family_symbol(ax: plt.Axes, idx: int, x: float, y: float) -> None:
-    """Four compact vector diagrams for the input and training conventions."""
-    c = COLORS[idx]
-    if idx == 0:
-        for j in range(3):
-            dx = x - 6 + j*3
-            ax.add_patch(Polygon([(dx, y-3.5), (dx+6, y-5.5), (dx+6, y+3.5), (dx, y+5.5)],
-                                 ec=c, fc="#FFE5CF", lw=.85))
-    if idx == 1:
-        t = np.linspace(-7, 7, 120)
-        for dy in [-3.5, 0, 3.5]:
-            v = 1.3*np.sin(1.4*t + .3*dy) * np.exp(-.034*t**2)
-            ax.plot(x+t, y+dy+v, color=c, lw=.85)
-    if idx == 2:
-        for j, val in enumerate([-2.9, 2.3, -.4]):
-            yy = y + (j-1)*4
-            ax.plot([x-6, x+6], [yy]*2, color=c, lw=.85)
-            ax.add_patch(Circle((x+val, yy), 1.4, facecolor="white", edgecolor=c, lw=.85, zorder=4))
-    if idx == 3:
-        for pos in (-4, 0, 4):
-            ax.plot([x-5, x+4], [y+pos, y], color=c, lw=.75)
-            ax.add_patch(Circle((x-5, y+pos), 1.25, fc=c, ec="none", zorder=4))
-        ax.add_patch(Circle((x+4, y), 2.3, fc="white", ec=c, lw=1.1, zorder=4))
+def timing_profiles() -> np.ndarray:
+    """AUROC in percentage points. Axes are model, site, treatment and seed."""
+    rows = {(r["model"], r["site"], r["condition"]): r for r in read("input_controls")}
+    values = np.array([[[[float(rows[m, h, c][f"seed{s}"]) for s in FIVE]
+                         for c in INTERVENTIONS] for h in SITES] for m in PAIR])
+    check(np.all((values >= 0) & (values <= 1)), "sensitivity scores")
+    return 100 * values
 
 
-def site_gaps(bench: Study) -> dict[str, float]:
-    """F1 difference in percentage points between the two observed winners."""
-    src, ext = bench.column(SOURCE), bench.column(MACRO)
-    a, b = max(ext, key=ext.get), max(src, key=src.get)
-    check((a, b) == ("densenet121", "efficientnet_v2_s"), "illustrated models")
-    return {h: 100 * (bench.average(a, h) - bench.average(b, h)) for h in HOSPITALS}
+def traces(ax: plt.Axes, center: float, top: float, mode: int) -> None:
+    """Identical periodic signals with different phase offsets, entirely synthetic."""
+    t = np.arange(320) / 320
+    width = 73.
+    offsets = ((.17, .17, .17), (.17, -.13, .17), (.17, -.13, .47))[mode]
+    for j, offset in enumerate(offsets):
+        peak = .32 + offset
+        u = 2 * np.pi * (t - offset)
+        base = (.87*np.sin(7*u + 2*j) + .61*np.cos(13*u+j)
+                + .4*np.sin(22*u+.2*j) + .48*np.sin(3*u-.5*j))
+        z = (t - peak) / .024
+        pulse = (1 - z*z) * np.exp(-.5*z*z)
+        y = top - 10*j
+        ax.add_patch(Rectangle((center + width*(peak-.57), y-4.95), width*.14, 10,
+                               facecolor="#DAD6F8", lw=0))
+        ax.plot(center + width*(t-.5), y + base*.72 + pulse*(4.4-.2*j),
+                color="#4E4C90", lw=.8, solid_capstyle="round")
 
 
 def overview(bench: Study) -> None:
-    width, height = 486, 159
+    """Aligned lead perturbations, the paired ranking reversal and its site detail."""
+    width, height = 486, 168
     fig = plt.figure(figsize=(width/72, height/72))
     ax = fig.add_axes([0, 0, 1, 1], xlim=(0, width), ylim=(0, height))
     ax.axis("off")
+    scores = timing_profiles()
+    means = scores.mean(axis=(1, 3))
+    levels = np.array([0, *STEPS, 18])
+    xs = 46 + levels * 11.7
+    spread = scores.mean(axis=1).std(axis=-1, ddof=1)
 
-    def label(x: float, y: float, value: str, size: float = 8., color: str = INK,
-              bold: bool = False, align: str = "left") -> None:
-        ax.text(x, y, value, ha=align, va="center", fontsize=size, color=color,
-                fontweight="bold" if bold else "normal")
+    def label(x: float, y: float, s: str, size: float = 8.1, color: str = GRAPHITE,
+              align: str = "center", bold: bool = False, **kwargs) -> None:
+        ax.text(x, y, s, va="center", ha=align, fontsize=size, color=color,
+                weight="bold" if bold else "normal", **kwargs)
 
-    def wash(x: float, y: float, w: float, h: float, color: str) -> None:
-        ax.add_patch(Rectangle((x, y), w, h, facecolor=color, edgecolor="none", zorder=-3))
+    label(1, 161, "a   Mean AUROC (%)", 9.3, INK, "left", True)
+    label(306, 161, "b   AUROC gap by hospital", 9.3, INK, "left", True)
+    for i, (x, mark, col) in enumerate(zip((136, 237), ("o", "s"), PAIR_INKS)):
+        ax.plot([x-8, x+8], [161]*2, color=col, lw=1.7)
+        ax.plot(x, 161, marker=mark, color=col, ms=5.3, mec="white", mew=.7)
+        label(x+12, 161, bench.meta[PAIR[i]]["label"], 7.9, col, "left", True)
+    for i, x in enumerate(xs[[0, 4, -1]]):
+        traces(ax, x, 143, i)
+        ax.plot([x, x], [33, 115], c="#C1C8DC", lw=.55, ls=(0, (2.5, 3.)), zorder=-3)
 
-    headings = [(0, 134, "a", "Source EEG", "#1C598F", "#E5F1FA"),
-                (145, 135, "b", "Model selection", "#644195", "#EFEAFA"),
-                (291, 195, "c", "Cross-hospital transfer", "#006A60", "#DCF2EC")]
-    for x, w, letter, phrase, color, tint in headings:
-        wash(x, height-20, w, 20, tint)
-        wash(x, height-20, 19, 20, color)
-        label(x+9.5, height-9.5, letter, 10, "white", True, "center")
-        label(x+25, height-10, phrase, 9.1, color, True)
-        ax.plot([x, x+w], [1, 1], c=color, lw=.85)
-    for x in (139.5, 285.5):
-        ax.plot([x, x], [7, 131], color=RULE, lw=.65)
-        ax.plot([x-2, x+1.5, x-2], [153, 149, 145], lw=1.25, c="#8FA1B5")
-    label(67, 125, "Xiehe", 9.4, INK, True, "center")
-    electrode_schematic(ax, 36, 87)
-    label(67, 47.5, "19 channels   ·   4 s windows", 7.7, MUTED, False, "center")
-    ax.plot([6, 128], [38]*2, lw=.55, color=RULE)
-    for y, title_, n in [(27, "Training", 731610), (12, "Validation", 166079)]:
-        label(7, y, title_)
-        label(127, y, f"{n:,}", 8.5, BLUE, True, "right")
-    label(212.5, 125, f"{len(bench.models)} configurations", 9, INK, True, "center")
-    for i, (family, short) in enumerate(zip(FAMILIES, ("Image backbones", "EEG / time series",
-                                                        "Fine-tuned EEG", "Frozen probes"))):
-        y = 105-16*i
-        family_symbol(ax, i, 157, y)
-        label(170, y, short, 7.95)
-        label(274, y, str(list(bench.family.values()).count(family)), 8.5, COLORS[i], True, "right")
-    ax.plot([151, 274], [44]*2, lw=.55, color=RULE)
-    label(212.5, 31, f"{len(FIVE)} seeds  ×  30 epochs", 8.1, INK, True, "center")
-    label(212.5, 14, "AP checkpoint  ·  F1 cutoff", 7.5, MUTED, False, "center")
-    label(388.5, 125, "DenseNet-121  −  EfficientNetV2-S", 8.35, INK, True, "center")
-    x0, step = 374, 9.2
-    gaps = site_gaps(bench)
-    wash(291, 27, 195, 16, "#EAF5F2")
-    for i, h in enumerate(HOSPITALS):
-        y = 110-15*i
-        gap = gaps[h]
-        color = TEAL if gap > 0 else RUST
-        label(297, y, "4-site mean" if h == MACRO else LABELS[h], 7.85, INK, h in (SOURCE, MACRO))
-        ax.barh(y, step*gap, height=7.4, left=x0, color=color, lw=0)
-        label(482, y, f"{gap:+.2f}".replace("-", "−"), 8.1, color, True, "right")
-    ax.plot([x0, x0], [29, 116], color=INK, lw=.65)
-    ax.plot([296, 482], [102.5]*2, ls=(0, (3, 2)), color="#9AABBA", lw=.55)
-    label(388.5, 14, "Difference in F1 (percentage points)", 7.65, MUTED, False, "center")
+    def y_pos(value: float) -> float:
+        return 38 + (value-75)*6.
+
+    for tick in (75, 80, 85):
+        y = y_pos(tick)
+        label(18, y, str(tick), 7.6, MUTED, "right")
+        ax.plot([23, 258], [y]*2, color=RULE, lw=.52, zorder=-5)
+    for tick in range(0, 19, 3):
+        x = 46 + tick*11.7
+        label(x, 20, str(tick), 7.7, MUTED)
+        ax.plot([x]*2, [26, 29], color="#8799AC", lw=.55)
+    ax.plot([23, 258], [29]*2, color="#9DABBC", lw=.63)
+    label(150, 5, "Number of leads shifted independently", 8.25)
+    for i, (shape, col) in enumerate(zip(("o", "s"), PAIR_INKS)):
+        y = y_pos(means[i])
+        ax.fill_between(xs, y_pos(means[i] - spread[i]), y_pos(means[i] + spread[i]),
+                        color=col, alpha=.13, lw=0, zorder=-2)
+        ax.plot(xs, y, color=col, marker=shape, lw=1.8, ms=5.6 if i == 0 else 4.35,
+                mec="white", mew=.65, zorder=3)
+        label(262, y[-1], f"{means[i, -1]:.2f}", 8.2, col, "left", True)
+    ax.plot([298]*2, [2, 166], color="#D3DDE5", lw=.65)
+    label(306, 144, "EfficientNetV2-S − CBraMod (pp)", 8.25, MUTED, "left")
+    start, end = 365, 460
+    gap = (scores[0] - scores[1]).mean(axis=-1)
+    for x, s in ((start, "Together"), (end, "Separate")):
+        label(x, 124, s, 8.15, INK, bold=True)
+    for i, h in enumerate(SITES):
+        y = 104 - 26*i
+        label(306, y, LABELS[h], 8.15, INK, "left")
+        xx = start + 19 + levels * (end-start-39)/18
+        yy = y + gap[i] * .83 + 2.8
+        baseline = y + 2.8
+        ax.plot([xx[0]-1, xx[-1]+1], [baseline]*2, c="#A6B4C2", lw=.6, ls=(0, (2, 2)))
+        ax.plot(xx, yy, c="#51647F", lw=1.1, solid_joinstyle="round")
+        ax.plot(xx[0], yy[0], marker="o", ms=4.6, mfc=PAIR_INKS[0], mec="white", mew=.6)
+        ax.plot(xx[-1], yy[-1], marker="s", ms=4.4, mfc=PAIR_INKS[1], mec="white", mew=.6)
+        for x, j, color in ((start, 0, PAIR_INKS[0]), (end, -1, PAIR_INKS[1])):
+            label(x, y, f"{gap[i,j]:+.2f}".replace("-", "−"), 9, color, bold=True)
+        if i != 3:
+            ax.plot([306, 485], [y-13]*2, c=RULE, lw=.53)
+    label(396, 5, "Dashed lines mark equal AUROC", 7.55, MUTED)
     fig.savefig(PAPER / "overview.pdf", metadata=META)
     fig.savefig(PAPER / "overview.png", dpi=320)
     plt.close(fig)

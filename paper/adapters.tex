@@ -100,28 +100,48 @@ The top three models by external F1 retain a top-five position in every four-sit
 
 \clearpage
 \section{Supplementary model comparisons}
-\subsection{How does the order of the image backbones change?}
+\input{choice_rows}
+\subsection{What does source-only selection cost?}\label{app:choice}
+We select by mean Xiehe F1 on four seeds and rotate the held-out seed. Among image backbones, choosing EfficientNetV2-S three times and ResNet-50 twice gains 8.06 points over a uniform draw (Table~\ref{tab:choice}).
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Selecting within a family.} External F1 (\%) over five rotations on the same recordings. The gap compares the source choice to the best model using external labels.}
+\label{tab:choice}
+\small
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular*}{.80\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Family & Uniform & Xiehe & Hindsight & Gap \\
+\midrule
+\choicerows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+
+
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=\linewidth]{rank_comparison.pdf}
+\includegraphics[width=.9\linewidth]{rank_comparison.pdf}
 \caption{\textbf{Overall agreement and a within-family reversal.} Each point compares five-seed mean F1 at Xiehe with four-site mean F1. The dashed line marks half the source score. On the right, curves connect the same image backbone in the two rankings.}
 \label{fig:comparison}
 \end{figure}
 
-The association between Xiehe F1 and mean external F1 is strongest across widely separated configurations. The top five in Figure~\ref{fig:comparison} all use image backbones. Their internal order changes even though their membership does not. Holding out a seed for evaluation gives another view of the selection cost in Table~\ref{tab:choice}.
+
 
 \subsection{How much does each hospital contribute to adaptation gains?}\label{app:paired}
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=.93\linewidth]{adaptation.pdf}
-\caption{\textbf{Fine-tuning minus frozen probing.} Each cell gives the mean paired change in percentage points across five seeds. Warm cells indicate a loss. The last column weights the four external hospitals equally. LEAF uses two different initializations of the same architecture.}
+\includegraphics[width=.88\linewidth]{adaptation.pdf}
+\caption{\textbf{Fine-tuning minus frozen probing.} Cells give five-seed mean changes in points. Warm cells indicate a loss. The last column averages the four sites equally.}
 \label{fig:adapt}
 \end{figure}
 
-For each encoder and seed, we recompute the change in F1 after dropping one external site from the mean in Figure~\ref{fig:adapt}. Averaging over all 30 pairs gives gains of 10.08 points without Xi'an, 4.53 without Qilu, 7.89 without Tiantan and 9.67 without Chifeng. The smallest individual three-site gain is only 0.02 points. These summaries use overlapping subsets of the same four sites.
+Dropping one site from Figure~\ref{fig:adapt} and averaging over all 30 pairs gives F1 gains of 10.08 points without Xi'an, 4.53 without Qilu, 7.89 without Tiantan and 9.67 without Chifeng. The smallest individual three-site gain is 0.02 points. The subsets overlap.
 
-Qilu contributes 26.18 points for BrainPro and 26.24 for CBraMod before weighting. Their largest gains in AUROC occur at Chifeng (29.53 and 14.64 points). The five hospital axes in Figures~\ref{fig:radar-f1} and~\ref{fig:radar-auc} show how these differences arise from the two sets of absolute scores.
-
+\clearpage
+\input{diagnostics}
 \clearpage
 \section{Five-seed score distributions}\label{app:distributions}
 \begin{minipage}{\linewidth}

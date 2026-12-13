@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from transfer import DATA, FIVE, SITES, check, read
+from transfer import CONTRASTS, DATA, FIVE, SITES, check, read
 
 REPETITIONS = 10000
 RANDOM_SEED = 2027
@@ -86,10 +86,9 @@ def main(folder: Path, destination: Path) -> None:
     deletions.append(np.concatenate([macro + (d - e) / len(SITES)
                                      for d, e in zip(deletions, estimates)]))
     rows, ranking = [], []
-    contrasts = [("cbramod", "brainpro"), ("densenet121", "resnet50"), ("densenet121", "efficientnet_v2_s")]
     for h, observed, draws, removed in zip((*SITES, "macro4"), estimates, samples, deletions):
         ranking.extend(bootstrap_ranks(h, models, draws))
-        for a, b in [(m, "") for m in models] + contrasts:
+        for a, b in [(m, "") for m in models] + list(CONTRASTS):
             i = models.index(a)
             def value(data: np.ndarray) -> np.ndarray:
                 return data[..., i] - (data[..., models.index(b)] if b else 0.)

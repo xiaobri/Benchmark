@@ -4,7 +4,15 @@
 
 We compare **39 configurations across five hospitals**. Each configuration has five runs with seeds 0, 1, 2, 3 and 42. A checkpoint and threshold selected on Xiehe validation data are used unchanged at Xi’an, Qilu, Tiantan and Chifeng. The primary evaluation spans 698,052 external EEG windows. This is a research preprint in ICML 2027 format.
 
-[![Figure 1. EEG inputs and model selection at Xiehe, followed by F1 differences between DenseNet-121 and EfficientNetV2-S at five hospitals.](paper/overview.png)](paper/overview.pdf)
+## Why does EfficientNetV2-S lead the EEG encoders?
+
+[![Figure 1. On the same 26,453 windows, the AUROC advantage of EfficientNetV2-S over CBraMod reverses at all four sites when the 19 leads receive independent time shifts.](paper/overview.png)](paper/overview.pdf)
+
+**The lead depends on relative timing.** We replayed six models across all five seeds on a paired subset of 26,453 external windows. At zero on the horizontal axis, every lead receives the same circular shift. As more leads get independent shifts, the AUROC gap between EfficientNetV2-S and CBraMod changes from **+4.03 to −5.08 points**. All four site means reverse, with the largest change at Qilu. Shading shows one sample SD over training seeds. This controlled change can also move padding or recording artifacts. It cannot establish a physiological mechanism.
+
+**The errors differ by comparator.** On the full, unmodified sample EfficientNetV2-S averages 30.95% F1, versus 21.47% for CBraMod. Their recall is similar, but EfficientNetV2-S makes 11.67 false positives per 1,000 negatives versus 28.42. Even choosing a separate cutoff on each test set raises CBraMod to only 24.12% F1. Against BrainPro and TCFormer, higher recall accounts for most of the advantage. Against the recent image backbone LowFormer-E2, the gap is only 0.50 points and the paired recording interval spans zero.
+
+[Error analysis and input controls](paper/diagnostics.tex) · [Threshold sweep](results/transfer/thresholds.csv) · [Perturbation results](results/transfer/input_controls.csv) · [Methods](results/transfer/README.md#diagnostic-replay)
 
 **The top five stay the same, but the winner changes.** DenseNet-121 trails EfficientNetV2-S by 2.68 F1 points at Xiehe. It leads at all four external hospitals, by 0.43 points at Qilu and 7.95 at Chifeng. The equally weighted mean advantage is 3.89 points. [Compare the rankings of all 39 configurations](paper/rank_comparison.pdf)
 
@@ -51,23 +59,25 @@ Fine-tuning increases mean external F1 in **30 of 30 encoder–seed pairs**. Omi
 
 ### Figure design
 
-Figure 1 draws on the [three-panel composition](https://github.com/qwdwqfwq/topconf-paper-figure-gallery/blob/main/images/iclr/final/iclr2026-1079.jpg) and [color grouping](https://github.com/qwdwqfwq/topconf-paper-figure-gallery/blob/main/images/neurips/final/neurips2024-1921.jpg) in the [top-conference figure gallery](https://github.com/qwdwqfwq/topconf-paper-figure-gallery). The electrodes and signals are schematic. Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this benchmark.
+Figure 1 pairs an input intervention with its measured effect, following the research-question and findings layout in the [top-conference figure gallery](https://github.com/qwdwqfwq/topconf-paper-figure-gallery/blob/main/images/icml/final/icml2026-0099.jpg). The small waveforms are schematic. Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this benchmark.
 
 ## Verify or rebuild
 
-Run these commands from the repository root with Python 3.10. The first two checks use the standard library. NumPy and Matplotlib are needed for the tests and plots.
+Run these commands from the repository root with Python 3.10. The first three checks use the standard library. NumPy and Matplotlib are needed for the tests and plots.
 
 ```bash
 python3 tools/transfer.py
 python3 tools/analyze.py
+python3 tools/gaps.py
 python3 -m pip install -r requirements.txt
 ./run_tests.sh
 python3 tools/transfer.py --write
 python3 tools/analyze.py --write
+python3 tools/gaps.py --write
 python3 tools/transfer_figures.py
 ```
 
-To compile the preprint and check both main tables and the Chifeng sensitivity analysis against the aggregate records, install Tectonic and Poppler's `pdftotext`, then run
+To compile the preprint and check both main tables, the Chifeng sensitivity analysis and the three diagnostic tables against the aggregate records, install Tectonic and Poppler's `pdftotext`, then run
 
 ```bash
 (cd paper && tectonic main.tex)
