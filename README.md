@@ -1,4 +1,4 @@
-# When EEG Models Change Rank Across Hospitals
+# Disrupting Cross-Channel Timing Can Reverse EEG Model Rankings
 
 **[Read the paper (PDF)](paper/main.pdf)** · [Full comparison tables](results/transfer/tables.md) · [Five-seed scores](results/transfer/distributions.csv) · [Protocol and data dictionary](results/transfer/README.md) · [Datasheet](DATASHEET.md) · [BibTeX](paper/references.bib)
 
