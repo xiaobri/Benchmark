@@ -19,8 +19,8 @@ EfficientNetV2-S & Rounded & All five & 33.35 & 90.07 & 27.02 & \(-0.27\) \\
 EfficientNetV2-S & Original & All five & 33.62 & 90.67 & 26.70 & --- \\
 CBraMod & Rounded & All five & 18.13 & 80.39 & 13.71 & \(+1.11\) \\
 CBraMod & Original & All five & 17.02 & 79.32 & 12.42 & --- \\
-BrainPro & Rounded & Seed 0 & 13.49 & 78.60 & 9.26 & \(+1.22\) \\
-BrainPro & Original & Seed 0 & 12.28 & 77.54 & 9.00 & --- \\
+BrainPro & Rounded & All five & 14.34 & 80.05 & 10.62 & \(+0.37\) \\
+BrainPro & Original & All five & 13.96 & 79.75 & 10.39 & --- \\
 \bottomrule
 \end{tabular*}\par\endgroup
 \smallskip Differences use rounded minus original within seed and require all four sites in both arms. Five-seed means require five complete pairs.%
@@ -53,6 +53,7 @@ Model & Contrast & $n$ & $\Delta$F1 & $\Delta$AUROC & $\Delta$AP \\
 \midrule
 EfficientNetV2-S & Rounded vs. original & 5 & \(-0.27\pm1.56\) & \(-0.60\pm1.53\) & \(+0.31\pm2.65\) \\
 CBraMod & Rounded vs. original & 5 & \(+1.11\pm1.16\) & \(+1.07\pm1.44\) & \(+1.29\pm1.40\) \\
+BrainPro & Rounded vs. original & 5 & \(+0.37\pm1.42\) & \(+0.31\pm1.35\) & \(+0.23\pm0.99\) \\
 \bottomrule
 \end{tabular*}\par\endgroup%
 }
