@@ -1,8 +1,8 @@
 \newcommand{\refitabstract}{%
-On one paired seed, rounding to float16 before filtering changed external F1 by \(-0.09\) to \(+1.22\) points across 3 models. In a separate run, extending CBraMod training beyond epoch 30 raised its best validation AP from 33.23\% to 48.37\%.%
+On one paired seed, rounding to float16 before filtering changed external F1 by \(-0.09\) to \(+1.22\) points across 4 models. In a separate run, extending CBraMod training beyond epoch 30 raised its best validation AP from 33.23\% to 48.37\%.%
 }
 \newcommand{\refitmain}{%
-On the restricted split at $10^{-4}$, CBraMod improved from 33.23\% best AP by epoch 30 to 48.37\% at epoch 60. Under a common adapter, float16 rounding changed external F1 by \(-0.09\) to \(+1.22\) points across 3 models. Both checks use seed 0 (Appendix~\ref{app:refits}).%
+On the restricted split at $10^{-4}$, CBraMod improved from 33.23\% best AP by epoch 30 to 48.37\% at epoch 60. Under a common adapter, float16 rounding changed external F1 by \(-0.09\) to \(+1.22\) points across 4 models. Both checks use seed 0 (Appendix~\ref{app:refits}).%
 }
 \newcommand{\refitcontrols}{%
 For CBraMod on seed 0, rounding before filtering changed F1 by \(+1.53\), \(-2.79\), \(+0.07\) and \(+1.81\) points at Xi'an, Qilu, Tiantan and Chifeng, respectively. The mean alone cannot establish equivalence. Both fits selected epoch 25. Rounding shifted the source cutoff from 0.55 to 0.60, so the F1 differences also reflect threshold selection. AUROC fell by 0.29 to 0.81 points across the four hospitals. Under common preprocessing on seed 0, the EfficientNetV2-S minus CBraMod F1 gap changed from \(+16.68\) to \(+16.43\) points after rounding. EfficientNetV2-S AP changed by \(-2.16\) points.%
@@ -13,6 +13,8 @@ For CBraMod on seed 0, rounding before filtering changed F1 by \(+1.53\), \(-2.7
 \toprule
 Model & Input precision & Seeds & F1 & AUROC & AP & $\Delta$F1 \\
 \midrule
+DenseNet-121 & Rounded & Seed 0 & 31.60 & 86.09 & 25.05 & \(+0.41\) \\
+DenseNet-121 & Original & Seed 0 & 31.20 & 86.49 & 24.69 & --- \\
 EfficientNetV2-S & Rounded & Seed 0 & 36.78 & 89.50 & 27.60 & \(-0.09\) \\
 EfficientNetV2-S & Original & Seed 0 & 36.87 & 90.61 & 29.75 & --- \\
 CBraMod & Rounded & Seed 0 & 20.35 & 80.87 & 16.03 & \(+0.15\) \\
@@ -29,12 +31,15 @@ BrainPro & Original & Seed 0 & 12.28 & 77.54 & 9.00 & --- \\
 \toprule
 Model & Rate & AP by 30 & Best AP & Best epoch & Last epoch & Stop \\
 \midrule
+DenseNet-121 & 0.0001 & 66.00 & 66.00 & 15 & 40 & Plateau \\
 DenseNet-121 & 0.0005 & 65.23 & 65.23 & 25 & 45 & Plateau \\
 EfficientNetV2-S & 0.0001 & 63.64 & 65.46 & 35 & 55 & Plateau \\
 EfficientNetV2-S & 0.0005 & 66.20 & 66.20 & 15 & 40 & Plateau \\
 EfficientNetV2-S & 0.001 & 64.83 & 66.48 & 35 & 55 & Plateau \\
 CBraMod & 0.00001 & 24.78 & 25.09 & 50 & 70 & Plateau \\
 CBraMod & 0.0001 & 33.23 & 48.37 & 60 & 80 & Plateau \\
+BrainPro & 0.00001 & 16.24 & 23.55 & 85 & 90 & Cap \\
+BrainPro & 0.0001 & 45.15 & 50.04 & 50 & 70 & Plateau \\
 \bottomrule
 \end{tabular*}\par\endgroup%
 }
