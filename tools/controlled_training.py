@@ -18,7 +18,7 @@ BASE_LR = 5e-4
 SEEDS = (0, 1, 2, 3, 42)
 # Screening uses only the development seed. The other seeds never select a rate.
 RATES = {IMAGE: (1e-4, BASE_LR, 1e-3), EEG: (1e-5, 1e-4, BASE_LR)}
-CONTROLS = ("matched", "precision", "scratch", "plain", "regional")
+CONTROLS = ("matched", "precision", "scratch", "plain", "shuffle", "regional")
 
 
 @dataclass(frozen=True)
@@ -56,9 +56,38 @@ class Trial:
     def regional(self) -> bool:
         return self.arm == "regional" or self.representation == "native"
 
+    @property
+    def order(self) -> tuple[int, ...]:
+        """One reproducible draw per seed shared across models, epochs and sites."""
+        if self.arm == "shuffle":
+            return tuple(map(int, np.random.default_rng(20270114 + self.seed).permutation(19)))
+        return REGIONAL if self.regional else tuple(range(19))
+
     def describe(self) -> dict:
-        return dict(**asdict(self), input=self.representation, regional=self.regional,
+        info = dict(**asdict(self), input=self.representation, regional=self.regional,
                     pretrained=self.arm != "scratch", dimensionless=self.arm != "schedule")
+        if self.arm == "shuffle":
+            info["order"] = list(self.order)
+        return info
+
+    def prepare_raw(self, x: np.ndarray) -> np.ndarray:
+        """Reproduce the common adapter on cropped, padded EEG19 windows in stored order."""
+        if self.arm == "schedule":
+            raise ValueError("the duration experiments retain the original model adapter")
+        if x.ndim != 3 or x.shape[1:] != (19, 2000) or not np.isfinite(x).all():
+            raise ValueError("invalid raw input")
+        raw = x.astype("f4")
+        if self.arm != "precision":
+            raw = raw.astype("f2").astype("f4")
+            if not np.isfinite(raw).all():
+                raise ValueError("float16 overflow")
+        if self.arm == "plain":
+            from scipy.signal import resample_poly
+
+            return resample_poly(raw.astype("f8") * 1e4, 2, 5, axis=-1).astype("f4")
+        from public_replay import prepare
+
+        return prepare(raw, "cbramod")
 
     def transform(self, x: Tensor) -> Tensor:
         import torch
@@ -70,8 +99,8 @@ class Trial:
             x = x - x.mean(-1, keepdim=True)
             rms = x.square().mean((1, 2), keepdim=True).sqrt()
             x = .2 * x / torch.where(rms > 0, rms, torch.ones_like(rms))
-        if self.regional:
-            x = x[:, REGIONAL, :]
+        if self.regional or self.arm == "shuffle":
+            x = x[:, self.order, :]
         return x.contiguous()
 
 

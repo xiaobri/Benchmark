@@ -1,7 +1,7 @@
 \input{source_rows}
 \begin{table*}[p]
 \centering
-\caption{\textbf{Source validation and four-hospital transfer.} Each entry gives the mean and sample SD in percentage points across seeds 0, 1, 2, 3 and 42. We select each run by Xiehe validation AP over 30 epochs, then freeze its threshold. The external columns average the four hospitals equally within each seed. Bold scores mark column leaders. Bold names mark each family's best external F1. The last column shows the change in F1 rank across all 39 configurations.}
+\caption{\textbf{Source validation and four-hospital transfer.} Each entry gives the mean and sample SD in percentage points across seeds 0, 1, 2, 3 and 42. The original runs use all 166,079 Xiehe validation windows to select epochs by AP and fix thresholds. Appendix~\ref{app:refits} uses a restricted split. The external columns average the four hospitals equally within each seed. Bold scores mark column leaders. Bold names mark each family's best external F1. The last column shows the change in F1 rank across all 39 configurations.}
 \label{tab:source}
 \footnotesize
 \renewcommand{\arraystretch}{1.11}

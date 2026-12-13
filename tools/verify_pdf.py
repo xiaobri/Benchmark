@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 import subprocess
 import unicodedata
 from pathlib import Path
@@ -150,6 +151,57 @@ def verify_followup(pages: list[str]) -> None:
                                              for v in (first, last)), ("offset draws", model))
 
 
+def verify_refits(pages: list[str]) -> None:
+    """Read Tables 13 and 14 back from the PDF independently of the TeX writer."""
+    text = "\n".join(pages)
+    check("References" in pages[8] and "References" not in pages[7], "8 body pages")
+    check("await author review" not in text.lower() and "before submission" not in text.lower(),
+          "editorial placeholders")
+    check("Table 13." in text and "Table 14." in text, "refit captions")
+    table = text.split("Table 13.", 1)[1].split("Table 14.", 1)[0].replace("−", "-")
+    duration = text.split("Table 14.", 1)[1]
+    labels = {"densenet121":"DenseNet-121", "efficientnet_v2_s":"EfficientNetV2-S",
+              "cbramod":"CBraMod", "brainpro":"BrainPro"}
+    external = defaultdict(list)
+    for row in read("refit_transfer"):
+        if row["arm"] in ("matched", "precision"):
+            external[row["model"],row["arm"],int(row["seed"])].append(row)
+    rows = [line.split() for line in table.splitlines() if re.search(r" (Rounded|Original) +(Seed|All) +",line)]
+    wanted = []
+    for m, label in labels.items():
+        arms = [("matched","Rounded"), ("precision","Original")]
+        seeds = FIVE if all(len(external[m,k,s])==4 for k,_ in arms for s in FIVE) else (0,)
+        metrics = {}
+        for arm, title in arms:
+            if not external[m,arm,0]:
+                continue
+            metrics[title] = [mean(100*mean(float(r[k]) for r in external[m,arm,s])
+                                   for s in seeds) for k in ("f1","auroc","ap")]
+        for title, values in metrics.items():
+            delta = "—"
+            if title=="Rounded" and "Original" in metrics:
+                delta = f"{values[0]-metrics['Original'][0]:+.2f}"
+            tag = ["All","five"] if len(seeds)==5 else ["Seed","0"]
+            wanted.append([label,title,*tag,*[f"{x:.2f}" for x in values],delta])
+    check(rows == wanted, ("Table 13",rows,wanted))
+    curves = defaultdict(list)
+    for r in read("refit_curves"):
+        if r["arm"]=="schedule" and int(r["seed"])==0:
+            curves[r["model"],float(r["lr"])].append(r)
+    actual = [line.split() for line in duration.splitlines() if re.search(r" +(?:Plateau|Cap)\s*$",line)]
+    expected = []
+    for model, lr in sorted(curves, key=lambda k:(list(labels).index(k[0]), k[1])):
+        records = curves[model,lr]
+        early = max(float(r["ap"]) for r in records if int(r["epoch"])<=30)
+        best = max(records, key=lambda r:(float(r["ap"]), int(r["epoch"])))
+        last = max(records, key=lambda r:int(r["epoch"]))
+        expected.append([labels[model], f"{lr:.5f}".rstrip("0"), f"{early*100:.2f}",
+                         f"{float(best['ap'])*100:.2f}", best["epoch"], last["epoch"],
+                         "Plateau" if last["stop"]=="ap_plateau" else "Cap"])
+    check(actual==expected, ("Table 14",actual,expected))
+    print(f"Verified {len(rows)} precision rows and {len(actual)} learning-rate rows in the PDF.")
+
+
 def embedded_fonts(path: Path) -> set[str]:
     records = subprocess.check_output(["pdffonts", str(path)], text=True).splitlines()[2:]
     check(records and all(row.split()[-5] == "yes" for row in records), (path.name, "embedding"))
@@ -176,6 +228,7 @@ def main() -> None:
     verify_timing_matrix(pages[0])
     verify_figure_fonts()
     verify_followup(pages)
+    verify_refits(pages)
     print("Verified the signal inventory, workload budgets and public comparisons.")
     print("Verified 20 Figure 1 differences and embedded Times New Roman in Figures 2–13.")
     summary, details = expected()

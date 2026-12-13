@@ -1,0 +1,17 @@
+{
+  "conflict_groups": 11,
+  "unique_nonconflicting": 163788,
+  "dropped_for_shared_code": 2582,
+  "retained": 161206,
+  "positives": 3034,
+  "train": 731610,
+  "validation": 166079,
+  "shared_codes": 3,
+  "shared_windows": 2582,
+  "shared_positive": 394,
+  "nominal_overlapping_windows": 25,
+  "nominal_pairs": 66,
+  "retained_shared_codes": 0,
+  "retained_nominal_pairs": 0,
+  "patient_intersection": null
+}

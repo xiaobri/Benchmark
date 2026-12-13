@@ -1,0 +1,29 @@
+\section{Controlled retraining on the restricted split}\label{app:refits}
+
+Our 161,206-window validation set determines checkpoints and cutoffs for refits only. Tables~\ref{tab:source} and~\ref{tab:transfer} retain their original selections. We retain training rows, both seeded shuffles, focal loss, AdamW decay and batch size 128 (last batch 32). We use BF16 autocast, FP32 loss and FP32 evaluation every five epochs. Ties follow Section~\ref{sec:transfer}.
+
+\subsection{Does training precision affect transfer?}
+We cast to float32 directly or after rounding to float16, then apply the 0.1--75 Hz bandpass, 50 Hz notch and 200 Hz resampling. Held-out arrays already use float16. We center each lead and set the joint RMS to 0.2, mapping constant windows to zero. Every model receives the same $19\times800$ values in stored order for 30 epochs at $5\times10^{-4}$. CNNs omit temporal pooling. DenseNet-121 uses microbatches of 16 here and 64 with pooling, changing batch normalization across representations.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Transfer under common preprocessing.} Means weight sites equally. Original refers to raw input precision.}
+\label{tab:precision}
+\roundedtable
+\end{table}
+
+We vary one factor from the rounded arm. CNNs can start from random weights. Omitting bandpass and notch retains resampling with anti-aliasing. The lead-order controls use a random permutation per seed shared across models, epochs and sites, or the historical regional order. BrainPro's lead and region indices follow the electrodes.
+
+\subsection{Does the 30-epoch budget truncate learning?}
+We restore the original adapters and scales. Seed 0 screens three rates per family. After 40 epochs we stop if 20 epochs pass without an AP gain exceeding 0.001 over the last qualifying best, or cap at 90. A validation plateau does not establish global convergence.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Completed development runs on seed 0.} Best validation AP (\%) by epoch 30 and over the full run.}
+\label{tab:duration}
+\durationtable
+\end{table}
+
+We maximize mean best AP within each family, favoring smaller rates in ties. Seeds 1, 2, 3 and 42 test selected and base rates. Each fit retains the best checkpoint by epoch 30 and the full-run best, with separate source cutoffs.
+
+\pairedtable

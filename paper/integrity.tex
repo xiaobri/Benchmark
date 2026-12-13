@@ -1,9 +1,12 @@
 \section{What the source files establish}\label{app:integrity}
 \paragraph{Definition of a positive window.}
-All 1,596,191 manifest rows have a binary target that agrees with the final filename flag. We score target 1 against target 0 at the window level. The flag and manifest may come from the same export. Their agreement checks bookkeeping. The files do not establish whether the marked phenomenon is an interictal epileptiform discharge (IED), an ictal event or a different finding. In particular, the public IED labels in Appendix~\ref{app:public} do not define this cohort. Clinical interpretation requires the source annotation manual, the onset and overlap rule for a positive window, and the reader and adjudication protocol at each hospital.
+We score the exported binary target on one nominal four-second EEG window. A positive is a row labeled 1. All 1,596,191 targets agree with the filename flag, which may share their source. Neither the label nor the flag distinguishes an interictal epileptiform discharge (IED) from a seizure or other event. The files lack independently aligned event times, boundary rules and reader adjudication criteria.
+
+\paragraph{Can public annotations identify the event?}
+We searched 17,536 windows under 37 codes shared with vEpiSet \citep{lin2025vepiset}. We tested nominal offsets and candidates retrieved from 64-sample lead comparisons. With offsets hidden, the first lead pair recovered 25 of 37 first public windows rounded to float16. Adding eight lead pairs recovered all 37. No hospital window matched a retrieved public signal at export precision or reached absolute correlation 0.999 on 16 leads. Filtering or resampling could hide matches. Shared codes cannot establish an IED label.
 
 \paragraph{Physical calibration.}
-We reloaded every array, reproduced all ordered EEG19 hashes and checked that the rate field in every filename was 500. For each lead we computed the standard deviation in float64 over available samples before padding. Table~\ref{tab:units} summarizes each window by its median across leads. Computing variance directly in float16 can underflow at these magnitudes. The available arrays contain no calibrated unit field. A numerical gain of $10^4$ would produce the intended $\mu\mathrm{V}/100$ from volts, but would amplify millivolt input by a factor of $10^3$ relative to that target. Verification requires calibration records, the montage, export factors and aligned samples. All five sites lack this evidence in the supplied material.
+We reproduced all EEG19 hashes. Every filename reports 500 Hz. Table~\ref{tab:units} uses temporal SD in float64 before padding, summarized by the median across leads. The arrays lack a unit field. The gain $10^4$ gives $\mu\mathrm{V}/100$ only for stored volts. We lack a traceable acquisition header, channel map and export conversion at every site.
 
 \begin{table}[ht]
 \centering
@@ -28,17 +31,17 @@ Chifeng & 46,053 & 24 & 0 & 0 & 5.00 & 10.08 & 90.88 & Unverified\\
 We replayed the intact Figure~\ref{fig:overview} sample with fixed weights. Multiplying the processed input by $1$, $10^{-3}$ or $10^{-6}$ gives the gains implied by V, mV or $\mu$V, respectively. Mean four-site AUROC was 81.26, 61.81 and 61.56\% for CBraMod and 79.29, 50.60 and 49.88\% for BrainPro. This tests a change from the training scale. It cannot identify the unit or predict performance after retraining.
 
 \paragraph{Storage precision predicts the training label.}
-All 541,197 negatives use float16. Of 190,413 positives, 188,138 use float32 (98.81\%). For each window we asked whether rounding the unscaled signal to float16 changed any of the 19 leads. The rule identified exactly those 188,138 windows without reading a dtype flag, giving 100\% training precision and 98.81\% recall. It flags no held-out windows. This does not establish that the networks exploited the cue after preprocessing. We therefore include a control rounding the training inputs before filtering. All 1,091 flat windows at Xi'an have negative labels.
+All 541,197 negatives use float16. Of 190,413 positives, 188,138 use float32 (98.81\%). For each window we asked whether rounding the unscaled signal to float16 changed any of the 19 leads. The rule identified exactly those 188,138 windows without reading a dtype flag, giving 100\% training precision and 98.81\% recall. It flags no held-out windows. This does not establish that the networks exploited the cue after preprocessing. Appendix~\ref{app:refits} reports retraining after rounding before filtering. All 1,091 flat windows at Xi'an have negative labels.
 
 \paragraph{Can the source split establish patient separation?}
-No validation EEG hash matches training, including after rounding both splits to float16 and merging signed zeros. The full parent directories differ across splits. Three directory basenames occur in both splits, accounting for 2,582 validation windows (394 positive). No shared code has a matching start index. On the nominal sample clocks, 25 validation windows intersect training intervals in 66 pairs. No aligned portion matches exactly across all 19 channels, even after rounding both sides to float16. A code could identify a recording, be reused across collections, or change between visits. The patient intersection is therefore unknown. Removing duplicate signals, conflicting groups and the shared codes leaves 161,206 validation windows with 3,034 positives for sensitivity analyses. We need a complete, site-verified link from recordings to stable pseudonyms to assess patient overlap.
+No validation EEG hash matched training, even after rounding to float16 and merging signed zeros. Three shared recording codes covered 2,582 validation windows (394 positive). Under those codes 25 validation windows overlapped training intervals in 66 pairs on nominal clocks. No aligned portion matched exactly. In all four-model refits we removed redundant copies, conflicting groups and every validation window under the three codes. This left 161,206 windows (3,034 positive), zero shared codes and zero overlapping pairs on those clocks. Different recordings may still belong to the same patient.
 
 \paragraph{Ethics and access status.}
-For Xiehe, Xi'an, Qilu, Tiantan and Chifeng separately, the materials available to us lack documentation of the responsible review body, protocol identifier, coverage of secondary analysis, and consent or waiver. We cannot attest to approval, exemption or permission to distribute these data. The author team needs to verify each site or its coverage under a coordinating review before submission. Only aggregate study results and analysis code accompany this draft. No individual scores, source signals, patient links or data-use agreement are offered.
+For each of Xiehe, Xi'an, Qilu, Tiantan and Chifeng, we could not verify institutional review board (IRB) coverage for this use or obtain documentary evidence of consent or waiver. We cannot infer a waiver from de-identification. The public vEpiSet study reports its own approval and participant or guardian authorization \citep{lin2025vepiset}. We release only aggregate results and code. The release excludes individual predictions, signals and linkage keys.
 \clearpage
 \section{Additional checks on decision rules and lead timing}\label{app:public}
 \subsection{Limiting the number of flagged windows}\label{app:workload}
-We rank the $n$ unlabeled scores for each hospital and frozen checkpoint. For a budget $b$ per 1,000 windows, let $k=\lfloor bn/1000\rfloor$. We flag scores strictly above the $(k+1)$st largest value. This rule leaves ties at the boundary unflagged. At $b=10$, 43 of 780 evaluations use less than the allowed budget. This retrospective rule requires a batch of unlabeled target data. It controls review volume. False-positive rates and alarms per hour remain unconstrained. We did not choose a budget using external F1.
+For a budget $b$ per 1,000 windows and $n$ unlabeled target scores, set $k=\lfloor bn/1000\rfloor$. We flag scores strictly above the $(k+1)$st largest. Boundary ties leave 43 of 780 evaluations below budget at $b=10$. This batch rule controls review volume, leaving false positives and alarms per hour unconstrained. No budget uses external F1 for selection.
 
 \begin{table}[ht]
 \centering
@@ -58,35 +61,37 @@ BrainPro & 8.99 & 12.45 & 15.65 & 17.46\\
 \end{table}
 
 \subsection{A frozen-checkpoint test on two public cohorts}
-We reused the Xiehe-selected checkpoints without target fitting. The endpoints differ, so we estimate AUROC within each cohort and never pool their labels. All comparisons use 19 leads and the two shift endpoints of Figure~\ref{fig:overview}. We drew offsets once per window (NumPy seeds 2031 and 2032 respectively), reusing them across the five training seeds. We compare each image backbone with CBraMod on the same patients and draws.
+We froze the Xiehe checkpoints and measured AUROC separately for each endpoint. The two shifts in Figure~\ref{fig:overview} use the same 19 leads. We drew offsets once per window (NumPy seeds 2031 and 2032 respectively) and shared them across models and training seeds.
 
 \paragraph{vEpiSet.}
-The public target is a window containing an IED \citep{lin2025vepiset}. Of 84 public codes we conservatively excluded 37 that also occur among the five hospitals' recording codes. The retained 47 codes yield 14,279 windows including 1,257 positives across 29 codes. We used the released numerical scale with the original adapters. This screen cannot rule out other shared patients. The public dataset has a related acquisition setting, so this check carries less weight as evidence of institutional independence.
+We excluded 37 of 84 public codes shared with any hospital (Appendix~\ref{app:integrity}). The 47 retained codes yield 14,279 windows, including 1,257 IED positives across 29 codes \citep{lin2025vepiset}. We kept the released scale and original adapters. The shared acquisition setting and possible patient overlap limit independence.
 
 \paragraph{Kural et al.}
-The 100 patients came from Aarhus University Hospital and the Danish Epilepsy Centre \citep{kural2020}. We use the pooled video-EEG reference (54 epileptic, 46 non-epileptic). The label sheet lacks center assignments. We centered one four-second window on each marked sharp transient. We used the resolution, microvolt units and 500 Hz grid of the \href{https://doi.org/10.82901/nemar.nm001001}{NEMAR v1.0.3} files. The paper reports 256 Hz at acquisition. We verified the label sheet against the \href{https://doi.org/10.5061/dryad.xsj3tx99w}{Dryad} digest. These selected events do not measure continuous screening.
+The 100 patients came from Aarhus University Hospital and the Danish Epilepsy Centre \citep{kural2020}. We used pooled video-EEG labels (54 epileptic, 46 non-epileptic) without center identifiers, verified against the \href{https://doi.org/10.5061/dryad.xsj3tx99w}{Dryad} digest. We centered four seconds on each marked sharp transient using the microvolt calibration and 500 Hz grid of \href{https://doi.org/10.82901/nemar.nm001001}{NEMAR v1.0.3}. The acquisition paper reports 256 Hz. These selected events do not assess continuous screening.
 
 \begin{table}[ht]
 \centering
 \caption{\textbf{AUROC difference in points relative to CBraMod.} Change is separate minus joint. Brackets show paired 95\% percentile intervals from 10,000 resamples of participant codes with replacement. We keep every window of a drawn code together and reuse the draws across models, conditions and seeds.}
 \label{tab:public}
 \small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrc@{}}
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{\extracolsep{0pt}\hspace{.45em}}l@{\extracolsep{\fill}\hspace{1.25em}}r@{\extracolsep{0pt}\hspace{.45em}}l@{\extracolsep{\fill}\hspace{1.25em}}r@{\extracolsep{0pt}\hspace{.45em}}l@{\extracolsep{\fill}\hspace{1.25em}}c@{}}
 \toprule
-Cohort & Joint & Separate & Change & Reversals\\
+Cohort & \multicolumn{2}{c}{Joint} & \multicolumn{2}{c}{Separate} & \multicolumn{2}{c}{Change} & Reversals\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\multicolumn{8}{@{}l}{\textit{EfficientNetV2-S minus CBraMod}}\\
+vEpiSet & $+7.30$ & $[3.50,11.07]$ & $-10.72$ & $[-17.37,-5.96]$ & $-18.02$ & $[-24.48,-11.89]$ & 5/5\\
+Kural et al. & $+12.23$ & $[6.29,18.71]$ & $-1.30$ & $[-8.56,5.88]$ & $-13.53$ & $[-21.48,-6.28]$ & 4/5\\
 \midrule
-\multicolumn{5}{l}{\textit{EfficientNetV2-S minus CBraMod}}\\
-vEpiSet & $+7.30\ [3.50,11.07]$ & $-10.72\ [-17.37,-5.96]$ & $-18.02\ [-24.48,-11.89]$ & 5/5\\
-Kural et al. & $+12.23\ [6.29,18.71]$ & $-1.30\ [-8.56,5.88]$ & $-13.53\ [-21.48,-6.28]$ & 4/5\\
-\midrule
-\multicolumn{5}{l}{\textit{DenseNet-121 minus CBraMod}}\\
-vEpiSet & $+8.94\ [5.14,12.76]$ & $+1.32\ [-3.93,6.26]$ & $-7.62\ [-12.40,-4.42]$ & 1/5\\
-Kural et al. & $+10.48\ [4.06,17.29]$ & $+0.61\ [-7.19,8.35]$ & $-9.87\ [-16.72,-3.54]$ & 3/5\\
+\multicolumn{8}{@{}l}{\textit{DenseNet-121 minus CBraMod}}\\
+vEpiSet & $+8.94$ & $[5.14,12.76]$ & $+1.32$ & $[-3.93,6.26]$ & $-7.62$ & $[-12.40,-4.42]$ & 1/5\\
+Kural et al. & $+10.48$ & $[4.06,17.29]$ & $+0.61$ & $[-7.19,8.35]$ & $-9.87$ & $[-16.72,-3.54]$ & 3/5\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-With these draws, EfficientNetV2-S falls behind CBraMod on average in both cohorts. The final interval spans zero for Kural et al. and for both DenseNet-121 comparisons.
+With these draws, EfficientNetV2-S falls behind CBraMod on average in both cohorts. The separate-shift interval spans zero for Kural et al. and both DenseNet-121 comparisons.
 
 \paragraph{Sensitivity to the offsets.}
-Across 32 draws on the same Danish patients (seeds 2032--2063), the five-seed gap from CBraMod decreased every time for both image models. EfficientNetV2-S reversed in 27/32 draws (mean gap $+11.25$ to $-2.70$ points) and DenseNet-121 in 17/32 ($+10.09$ to $+0.07$). These post hoc repeats vary the offsets only. They contribute no new patients.
+Both five-seed gaps decreased on all 32 draws for the same Danish patients (seeds 2032--2063). EfficientNetV2-S reversed in 27/32 draws (mean gap $+11.25$ to $-2.70$ points) and DenseNet-121 in 17/32 ($+10.09$ to $+0.07$). Only offsets varied across these post hoc draws.

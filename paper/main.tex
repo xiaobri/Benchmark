@@ -14,14 +14,15 @@
 
 \definecolor{sdink}{HTML}{455B70}
 \newcommand{\spread}[1]{\hspace{.7pt}{\color{sdink}\fontsize{7.4}{9}\selectfont\(\pm\)\hspace{.5pt}#1}}
+\input{refit_rows}
 \begin{document}
 \twocolumn[
 \icmltitle{Disrupting Cross-Channel Timing Can Reverse EEG Model Rankings}
 \begin{icmlauthorlist}
-\icmlauthor{Anonymous authors}{draft}
+\icmlauthor{Anonymous authors}{anon}
 \end{icmlauthorlist}
-\icmlaffiliation{draft}{Research preprint. Author details withheld}
-\icmlcorrespondingauthor{EEG study}{\href{https://github.com/xiaobri/Benchmark}{project repository}}
+\icmlaffiliation{anon}{Anonymous institution}
+\icmlcorrespondingauthor{Anonymous authors}{contact withheld for review}
 \icmlkeywords{EEG, sensitivity analysis, transfer learning, model selection}
 \vskip 0.3in
 {\begin{minipage}{\textwidth}
@@ -35,8 +36,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Can one hospital select the best EEG classifier for another? We study 39 configurations across five hospitals and five training seeds using the supplied binary window labels. On 698,052 external windows, the same five models lead by mean F1, yet DenseNet-121 rises from fifth to first. The source winner, EfficientNetV2-S, exceeds CBraMod by 9.48 external F1 points through fewer false positives at similar recall. Giving each lead an independent time shift instead of a common shift reverses their mean AUROC ordering at all four sites. DenseNet-121 falls behind CBraMod at only two. Two public cohorts show the same direction of change for EfficientNetV2-S. Recording precision also tracks the training label. These results describe sensitivity of fitted models under specific preprocessing choices.
-
+Does the best EEG classifier at one hospital remain the best elsewhere? We compare 39 configurations across five hospitals and five seeds. On 698,052 external windows, DenseNet-121 rises from fifth to first in mean F1. EfficientNetV2-S exceeds CBraMod by 9.48 F1 points, largely through fewer false positives. Shifting each lead independently instead of jointly reverses their mean AUROC ranking at all four external hospitals. The corresponding gap narrows in two public cohorts. \refitabstract{} These results concern supplied window labels. They do not establish a clinical event definition or patient independence.
 \end{abstract}
 
 \input{source_table}
@@ -59,7 +59,7 @@ DomainBed highlights the dependence of generalization comparisons on model selec
 \label{sec:protocol}
 \subsection{Cohorts and overlap audit}
 \label{sec:audit}
-We take 19 scalp channels and up to 2,000 samples per channel (nominally four seconds), padding shorter inputs. Xiehe supplies 731,610 training windows (190,413 positive) and 166,079 validation windows (3,471 positive). Positive means the supplied target equals one. Event criteria, physical units, patient linkage and site approvals remain unverified (Appendix~\ref{app:integrity}).
+Xiehe supplies 731,610 training windows (190,413 positive) and 166,079 validation windows (3,471 positive). We use 19 channels and 2,000 samples (nominally four seconds), padding shorter inputs. The four-model retraining study restricts validation to 161,206 windows. Event criteria, units, patient links and site approvals remain unverified (Appendix~\ref{app:integrity}).
 
 \input{transfer_table}
 
@@ -91,7 +91,7 @@ We use seeds 0, 1, 2, 3 and 42. Each of 195 runs draws 19,355 negatives and 645 
 
 \subsection{Checkpoint selection and transfer}
 \label{sec:transfer}
-For each run we select the epoch of highest Xiehe validation average precision (AP), preferring the later epoch in a tie. We maximize validation F1 at that epoch over $\{0.05,0.10,\ldots,0.95\}$, preferring the smaller cutoff in a tie. Scores strictly above the cutoff count as positive. We freeze the checkpoint and cutoff at all four sites (Table~\ref{tab:transfer}).
+For the original 195 runs we select the epoch of highest Xiehe validation average precision (AP), preferring the later epoch in a tie. We maximize validation F1 at that epoch over $\{0.05,0.10,\ldots,0.95\}$, preferring the smaller cutoff in a tie. Scores strictly above the cutoff count as positive. We freeze the checkpoint and cutoff at all four sites (Table~\ref{tab:transfer}).
 
 We report positive-class F1 at that operating point and compute AUROC and AP from continuous scores \citep{saito2015}. For metric $M$ and seed $s$, the external score is $M_s^{\rm ext}=\tfrac14\sum_{h=1}^{4} M_{s,h}$. We report its mean and sample standard deviation (SD) over seeds. This gives each hospital equal weight.
 
@@ -135,7 +135,7 @@ Among the eleven EEG and time-series classifiers trained from scratch, $\rho$ re
 \subsection{Why does EfficientNetV2-S outperform EEG encoders?}
 \label{sec:advantage}
 \paragraph{Where the difference starts.}
-EfficientNetV2-S \citep{effnet} applies local convolutions to a $19\times200$ electrode--time array after reflection padding. CBraMod \citep{cbra} uses filtered 200~Hz signals and a pooled patch readout. By epoch five, the best validation AP of EfficientNetV2-S averages 64.40\%. CBraMod reaches 35.74\% by epoch 30. TCFormer receives the same pooled samples as EfficientNetV2-S and reaches 30.96\% AP. Pooling alone therefore falls short as an explanation. The training budget matters too. From epoch 20 to 30, BrainPro gains another 5.39 AP points, compared with just 0.53 for EfficientNetV2-S. Equal training draws may favor models that adapt quickly. LowFormer-E2, a recent image backbone with the same adapter, comes within 0.50 external F1 points. The paired recording interval for this gap spans zero ($[-1.58,2.85]$, Appendix~\ref{app:errors}).
+EfficientNetV2-S \citep{effnet} applies local convolutions to a $19\times200$ electrode--time array after reflection padding. CBraMod \citep{cbra} uses filtered 200~Hz signals and a pooled patch readout. By epoch five, the best validation AP of EfficientNetV2-S averages 64.40\%. CBraMod reaches 35.74\% by epoch 30. TCFormer receives the same pooled samples as EfficientNetV2-S and reaches 30.96\% AP. Pooling alone therefore falls short as an explanation. The training budget matters too. From epoch 20 to 30, BrainPro gains another 5.39 AP points, compared with just 0.53 for EfficientNetV2-S. \refitmain{}
 
 \paragraph{Different errors explain different gaps.}
 At the transferred cutoffs, EfficientNetV2-S and CBraMod have similar mean recall (36.65\% and 35.73\%). They produce 11.67 and 28.42 false positives per 1,000 negatives. Precision averages 30.76\% and 16.26\%, respectively. Replacing recall and false-positive rate in both orders and averaging their contributions assigns $+9.72$ F1 points to fewer false positives and $-0.24$ to recall. In contrast, recall accounts for 9.52 of 13.49 points against BrainPro and 16.23 of 19.17 against TCFormer (Table~\ref{tab:gaps}).
@@ -202,13 +202,15 @@ DenseNet-121 ranks first in 89.25\% of four-site draws, followed by ResNet-50 (1
 \section{Limitations and Conclusion}
 The training precision differs sharply by label. All 188,138 float32 training inputs are positive. All held-out arrays are float16. Quantization may provide a shortcut, even after casting to float32. Our main comparisons combine initialization, preprocessing, architecture and optimization. Neither the timing perturbation nor a shared training budget isolates a physiological or architectural cause.
 
+\refitcontrols{}
+
 Source validation preserves the shortlist and misses the external winner. The timing result depends on the comparator, hospital and training seed.
 
 \section*{Impact Statement}
-Window labels cannot support clinical event counts. Patient separation and the scope of ethics review require institutional confirmation. We provide analysis code and aggregate results. We withhold clinical recordings, identifiers and individual predictions.
+The supplied labels cannot support clinical event counts. The evidence does not establish patient separation or ethics coverage for secondary use. We provide analysis code and aggregate results. We withhold clinical recordings, identifiers and individual predictions.
 
 \section*{AI Disclosure Statement}
-An OpenAI coding assistant helped run experiments, audit data, analyze results, search literature, generate plots and draft the manuscript. The analyses and text await author review.
+We used OpenAI Codex to write and test experiment code, audit exported data, analyze aggregate results, search the literature, create figures and edit the manuscript.
 
 \clearpage
 \bibliography{references}

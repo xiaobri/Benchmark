@@ -19,7 +19,7 @@ Configuration & $t=5$ & $t=20$ & $t=30$ & Fixed F1 & Best F1 & Recall at FPR $\l
 \end{tabular*}
 \end{table}
 
-Between epochs 20 and 30, the best AP improves by 0.53 points for EfficientNetV2-S and 5.39 for BrainPro. The common schedule may favor models that adapt early. Longer training or a separate learning-rate search could change these comparisons. The 30-epoch histories cannot quantify that effect.
+Between epochs 20 and 30, the best AP improves by 0.53 points for EfficientNetV2-S and 5.39 for BrainPro. The common schedule may favor models that adapt early. Appendix~\ref{app:refits} separates the training budget from the learning rate in additional fits on a restricted split.
 
 \subsection{Threshold sweep and error decomposition}
 For each retained test sample we sort continuous scores and allow a cut only between distinct values. We include the empty and full sets. For $N_-$ negatives, we maximize recall subject to at most $\lfloor0.01N_-\rfloor$ false positives. The best F1 and constrained recall may use different cutoffs. These are optimistic diagnostics conditional on the sample. They leave the 195 checkpoints and all results in Tables~\ref{tab:source} and~\ref{tab:transfer} unchanged.

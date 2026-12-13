@@ -1,0 +1,15 @@
+{
+  "public_codes": 84,
+  "shared_codes": 37,
+  "public_windows": 11170,
+  "controls": 37,
+  "recovered": 37,
+  "same_nominal_start": 3907,
+  "windows": 17536,
+  "short": 0,
+  "nominal_fits": 6544,
+  "searched": 17536,
+  "equal": 0,
+  "high_correlation": 0,
+  "recovered_single_pair": 25
+}

@@ -4,7 +4,9 @@
 
 We compare **39 configurations across five hospitals**. Each configuration has five runs with seeds 0, 1, 2, 3 and 42. A checkpoint and threshold selected on Xiehe validation data are used unchanged at Xi’an, Qilu, Tiantan and Chifeng. The primary evaluation spans 698,052 external EEG windows. This is an empirical study in ICML 2027 format.
 
-**Scope of the draft.** Our audit found that all 188,138 float32 training windows carry positive labels. Every held-out file uses float16. The physical unit, clinical event definition, patient-level separation, ethics coverage and access terms for the five hospital exports are unverified. The [datasheet](DATASHEET.md) documents the available evidence and limitations. Only aggregate results are released.
+**Scope of the evidence.** Our audit found that all 188,138 float32 training windows carry positive labels. Every held-out file uses float16. The physical unit, clinical event definition, patient-level separation, ethics coverage and access terms for the five hospital exports are unverified. The [datasheet](DATASHEET.md) documents the available evidence and limitations. Only aggregate results are released.
+
+**Controlled refits.** [Table 13 and Table 14](paper/main.pdf#page=20) report completed four-hospital transfers and source validation trajectories on a restricted split. At learning rate 0.0001, CBraMod's best development AP rose from 33.23% by epoch 30 to 48.37% at epoch 60 on seed 0. This comparison measures a change in the checkpoint search on the same trajectory. The [paired estimates](results/transfer/refit_pairs.csv) separate training precision, preprocessing, initialization, lead order and training budget as complete comparisons become available. [Methods and inclusion rules](FOLLOWUP.md)
 
 ## Which rankings depend on alignment across leads?
 
@@ -80,9 +82,14 @@ Figure 1 shows all eight shift settings for three models on the left, with paire
 
 Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this study.
 
-## Follow-up training protocol
+## Four-model retraining
 
-The two [controlled comparisons](FOLLOWUP.md) use only DenseNet-121, EfficientNetV2-S, CBraMod and BrainPro. The five-seed follow-up is in progress and its partial results are excluded from the tables. The [protocol code](tools/controlled_training.py) specifies the contrast definitions, sampler, tuning grid and stopping rules.
+The two [controlled comparisons](FOLLOWUP.md) use only DenseNet-121, EfficientNetV2-S, CBraMod and BrainPro. The 39-model tables keep the historical selections. For all refits, [validation exclusions](results/transfer/source_exclusions.json) leave 161,206 windows and zero shared recording codes. Different codes may represent one person. The [signal search](results/transfer/code_overlap.json) found no matching waveform under the 37 codes shared with vEpiSet. This cannot supply the five hospitals’ clinical endpoint or establish their ethics coverage.
+
+- [Development AP and stopping history](results/transfer/refit_curves.csv) include complete training runs.
+- [Hospital metrics](results/transfer/refit_transfer.csv) require a fixed source cutoff and evaluation at all four external hospitals.
+- [Paired contrasts](results/transfer/refit_pairs.csv) give percentage-point differences. Rows with one seed are descriptive. Full input comparisons use five paired seeds. Learning-rate and budget confirmation use the four seeds outside model selection.
+- The [protocol](tools/controlled_training.py) and [consistency checks](tools/refits.py) specify the input transformation, sampler, stopping policy and pairing requirements.
 
 ## Verify or rebuild
 
@@ -99,10 +106,11 @@ python3 -m pip install -r requirements.txt
 python3 tools/transfer.py --write
 python3 tools/analyze.py --write
 python3 tools/gaps.py --write
+python3 tools/refits.py --write
 python3 tools/transfer_figures.py
 ```
 
-The PDF check verifies the 20 endpoint differences in Figure 1, the embedded figure fonts, both main tables, the Chifeng sensitivity analysis and all six diagnostic and audit tables. Install Tectonic and Poppler's `pdftotext` and `pdffonts`, then run
+The PDF check verifies the 20 endpoint differences in Figure 1, the embedded figure fonts, both main tables, the Chifeng sensitivity analysis and the diagnostic, audit and retraining tables. Install Tectonic and Poppler's `pdftotext` and `pdffonts`, then run
 
 ```bash
 (cd paper && tectonic main.tex)

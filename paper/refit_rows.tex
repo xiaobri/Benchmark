@@ -1,0 +1,42 @@
+\newcommand{\refitabstract}{%
+On one paired seed, rounding to float16 before filtering changed external F1 by \(-0.09\) points for EfficientNetV2-S and \(+0.15\) for CBraMod. Their AUROC changes were \(-1.12\) and \(-0.50\) points.%
+}
+\newcommand{\refitmain}{%
+At $10^{-4}$ on the restricted split, CBraMod's best AP rose from 33.23\% by epoch 30 to 48.37\% at epoch 60. In separate precision controls, the two models retained their F1 ordering after rounding. Both comparisons use seed 0 (Appendix~\ref{app:refits}).%
+}
+\newcommand{\refitcontrols}{%
+For CBraMod on seed 0, rounding before filtering changed F1 by \(+1.53\), \(-2.79\), \(+0.07\) and \(+1.81\) points at Xi'an, Qilu, Tiantan and Chifeng, respectively. The mean alone cannot establish equivalence. Both fits selected epoch 25. Rounding shifted the source cutoff from 0.55 to 0.60, so the F1 differences also reflect threshold selection. AUROC fell by 0.29 to 0.81 points across the four hospitals. Under common preprocessing on seed 0, the EfficientNetV2-S minus CBraMod F1 gap changed from \(+16.68\) to \(+16.43\) points after rounding. EfficientNetV2-S AP changed by \(-2.16\) points.%
+}
+\newcommand{\roundedtable}{%
+\begingroup\small\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrr@{}}
+\toprule
+Model & Input precision & Seeds & F1 & AUROC & AP & $\Delta$F1 \\
+\midrule
+EfficientNetV2-S & Rounded & Seed 0 & 36.78 & 89.50 & 27.60 & \(-0.09\) \\
+EfficientNetV2-S & Original & Seed 0 & 36.87 & 90.61 & 29.75 & --- \\
+CBraMod & Rounded & Seed 0 & 20.35 & 80.87 & 16.03 & \(+0.15\) \\
+CBraMod & Original & Seed 0 & 20.20 & 81.36 & 15.96 & --- \\
+BrainPro & Rounded & Seed 0 & 13.49 & 78.60 & 9.26 & --- \\
+\bottomrule
+\end{tabular*}\par\endgroup
+\smallskip Differences use rounded minus original within seed and require all four sites in both arms. Five-seed means require five complete pairs.%
+}
+\newcommand{\durationtable}{%
+\begingroup\small\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrl@{}}
+\toprule
+Model & Rate & AP by 30 & Best AP & Best epoch & Last epoch & Stop \\
+\midrule
+DenseNet-121 & 0.0005 & 65.23 & 65.23 & 25 & 45 & Plateau \\
+EfficientNetV2-S & 0.0001 & 63.64 & 65.46 & 35 & 55 & Plateau \\
+EfficientNetV2-S & 0.0005 & 66.20 & 66.20 & 15 & 40 & Plateau \\
+EfficientNetV2-S & 0.001 & 64.83 & 66.48 & 35 & 55 & Plateau \\
+CBraMod & 0.00001 & 24.78 & 25.09 & 50 & 70 & Plateau \\
+CBraMod & 0.0001 & 33.23 & 48.37 & 60 & 80 & Plateau \\
+\bottomrule
+\end{tabular*}\par\endgroup%
+}
+\newcommand{\pairedtable}{%
+%
+}

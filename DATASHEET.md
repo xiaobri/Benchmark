@@ -1,12 +1,22 @@
 # Five-hospital EEG study datasheet
 
-**Research draft.** This documents an existing set of inputs and the limits of its provenance. It offers no institutional authorization or application route. The source files, individual scores, linkage keys and weights are outside this repository.
+**Evidence and access.** This documents an existing set of inputs and the limits of its provenance. It offers no institutional authorization or application route. The source files, individual scores, linkage keys and weights are outside this repository.
 
 ## Task and labels
 
 The unit of prediction is one exported EEG window. We use the first 19 stored leads, the first 2,000 samples and right zero padding when needed. All 1,596,191 filename rate fields equal 500. The implied duration is four seconds at that rate. No acquisition record independently establishes the sampling rate or original montage.
 
 The operational positive class is `target=1`, with `target=0` as the negative class. The last filename flag agrees on every row. These two fields may share a single upstream source. The five manifests contain no verified event type, annotation timestamps independent of the window coordinates, required overlap, boundary rule, reader protocol, inter-rater agreement or adjudication policy. Whether a six-second extraction process generated repeated, overlapping positives also needs confirmation. No clinical diagnosis, seizure count or IED definition follows from the flag. The public cohorts below have their own labels.
+
+## Can the vEpiSet annotations be linked?
+
+[Lin et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC11805897/) describe IED annotations and participant or guardian authorization for the public cohort. Its reported approval I-22PJ169 applies to that study. We have no evidence that it covers secondary analysis of these five exports.
+
+The [waveform search](tools/public_overlap.py) compared all 17,536 hospital windows under 37 shared recording basenames with continuous public traces of the same code. There were 3,907 rows with a public window at the same nominal start. We tested nominal positions wherever the entire signal fit, plus candidate offsets from 64-sample segments every 250 samples. One signature encodes whether lead 1 exceeds lead 2 at each sample. A second uses eight adjacent, disjoint lead pairs at eight time points spaced eight samples apart on a float16 grid. The union of their candidates enters the full waveform comparison. Anchors with over 32 hits were ignored. Comparisons use up to 2,000 samples and require at least 16 variable leads. No retrieved window matched at stored precision or had absolute Pearson correlation of at least 0.999 on 16 leads. When we hid start times and rounded the first complete public window for each code to float16, the single-pair search recovered 25/37 controls. We added the second signature after seeing these misses. The combined search recovered 37/37 on those same controls. This is a retrieval check on known signals used to refine the method. [Aggregate check](results/transfer/code_overlap.json)
+
+Filtering, resampling, channel changes or uninformative anchors can defeat this search. The absence of a match cannot establish different participants. We exclude all 37 codes from public scoring and refrain from importing clinical labels, calibration or permissions across exports.
+
+To rerun, use a local public CSV with patient_id, file_path, valid_samples, start_sample and target, a directory of public MAT files containing eeg_data, and a repeated --source argument per hospital. Run python3 tools/public_overlap.py --help for the argument order. This check needs NumPy, SciPy and authorized access to all inputs.
 
 ## Composition
 
@@ -58,7 +68,9 @@ For other formats an authorized custodian can supply independently calibrated vo
 
 ## Patient linkage
 
-We found zero exact cross-split EEG19 matches and no shared full parent paths at Xiehe. We repeated the full comparison after rounding to float16 and merging signed zeros. No validation inputs matched training in that check either. Three recording codes coincide across splits, covering 2,582 validation rows including 394 positives. For 25 validation windows, the numerical sample ranges intersect training intervals under a common code. Of the 66 pairs, none share an identical aligned EEG19 segment even after rounding both sides to float16. Matching codes can reflect collisions. Different codes can also belong to one person. An analysis excluding duplicate copies, conflicting groups and the shared recording codes retains 161,206 validation windows with 3,034 positives. All supplementary fits use this development subset. Patient independence is unknown for all results.
+We found zero exact cross-split EEG19 matches and no shared full parent paths at Xiehe. We repeated the full comparison after rounding to float16 and merging signed zeros. No validation inputs matched training in that check either. Three recording codes coincide across splits, covering 2,582 validation rows including 394 positives. For 25 validation windows, the numerical sample ranges intersect training intervals under a common code. Of the 66 pairs, none share an identical aligned EEG19 segment even after rounding both sides to float16. Matching codes can reflect collisions. Different codes can also belong to one person. [clean_source.py](tools/clean_source.py) removes the 11 label-conflicting signal groups and retains the first copy of other repeated inputs. Of 163,788 unique nonconflicting inputs it quarantines all 2,582 windows under the three shared codes, including every nominal overlap. The [result](results/transfer/source_exclusions.json) retains 161,206 validation windows with 3,034 positives. All 731,610 training rows remain untouched. Zero shared codes and zero within-code overlaps are properties of this split. All supplementary fits use this development subset. Patient independence is unknown for all results.
+
+To reconstruct the private indices run python3 tools/clean_source.py with the source manifest, the source digest directory and a new private output directory. It checks both split contracts against the manifest SHA-256. Indices refer to within-split ordinals. The original manifest stays intact. The runtime check compares the retained vector element by element with the index used in the refits.
 
 For an authorized linkage check use the additional argument `--linkage "$LINKS"` on Xiehe. The CSV columns are `recording,patient_code`. Recording is the complete stored parent directory. Only the hospital custodian should generate the stable, site-wide pseudonym across visits. Missing codes or conflicting links invalidate a zero-overlap claim. A complete intersection applies only to that verified mapping. No identifying information or linkage file belongs in version control.
 
@@ -74,7 +86,7 @@ For an authorized linkage check use the additional argument `--linkage "$LINKS"`
 
 These entries describe missing evidence in the supplied materials. They do not assert that approval was denied or that data may never leave a site. Each custodian must confirm the study scope, date, decision or coordinating coverage, consent or waiver, and separate rights for source samples and derived scores. An approval number or application route from a related publication does not establish coverage of this study. No data-use agreement (DUA), review contact, application criteria, licensing terms or authorized sample release has been established here.
 
-**Permitted use of this repository.** Reconstruct aggregate tables and figures and evaluate the methods on independently authorized data. This draft cannot establish clinical readiness, individual risk, prevalence in an unsampled population, patient-level independence, or a physiological interpretation.
+**Permitted use of this repository.** Reconstruct aggregate tables and figures and evaluate the methods on independently authorized data. These results cannot establish clinical readiness, individual risk, prevalence in an unsampled population, patient-level independence, or a physiological interpretation.
 
 ## Private replay
 
@@ -82,7 +94,7 @@ The local evaluation set has four label arrays and 780 aligned probability array
 
 The [checker](tools/check_replay.py) accepts `SITE/y.npy` and `SITE/MODEL/seedN.npy` in matching order. It rederives TP, FP, TN, FN, AUROC and AP at the original threshold, then writes a private file-digest index. The [workload analysis](tools/alert_budget.py) uses the same inputs. Releasing these scores would require explicit approval of derived data, an approved access process and review of any exposed linkage. No individual outputs are in this release.
 
-## Independent public checks
+## Public cohort checks
 
 - [vEpiSet](https://www.nature.com/articles/s41597-025-04572-1) provides IED and non-IED windows. From 25,449 public windows for 84 public codes we conservatively exclude 37 codes matching a recording basename in the five-hospital exports. We obtain 14,279 windows for 47 codes with 1,257 positives. We found no matching original EEG19 hashes before or after rounding the public arrays to float16. The code-based exclusion requires private inputs and does not prove patient independence. The dataset’s [window exporter](https://github.com/vepiset/vepiset_dataset/blob/main/mat2npy.py) describes the public channel order. We preserve the supplied numerical convention.
 - [Kural et al.](https://doi.org/10.1212/WNL.0000000000009439) recruited at [Aarhus University Hospital and the Danish Epilepsy Centre](https://pmc.ncbi.nlm.nih.gov/articles/PMC7526669/). The public label sheet gives the video-EEG clinical classification with no center key. We report pooled results. [NEMAR v1.0.3](https://doi.org/10.82901/nemar.nm001001) supplies calibrated EEG on a 500 Hz grid. We used this exported grid for segmentation. The paper describes 256 Hz acquisition. The resampling history between the two is unknown. We used the [Zenodo copy](https://zenodo.org/records/4688758) of the classification sheet and matched its SHA-256 to [Dryad](https://doi.org/10.5061/dryad.xsj3tx99w). We kept one four-second segment per patient centered on the annotation. The 100 selected sharp transients constitute a different diagnostic task from continuous IED screening.
