@@ -122,96 +122,88 @@ def rank_comparison(bench: Study) -> None:
     plt.close(fig)
 
 
-PAIR = ("efficientnet_v2_s", "cbramod")
+CURVES = ("efficientnet_v2_s", "cbramod", "densenet121")
 INTERVENTIONS = ("joint_shift", *(f"partial_{k}" for k in STEPS), "separate_shifts")
-PAIR_INKS = ("#9F4123", "#175788")
+CURVE_INKS = ("#AA461F", "#175788", "#13725C")
 
 
 def timing_profiles() -> np.ndarray:
     """AUROC in percentage points. Axes are model, site, treatment and seed."""
     rows = {(r["model"], r["site"], r["condition"]): r for r in read("input_controls")}
     values = np.array([[[[float(rows[m, h, c][f"seed{s}"]) for s in FIVE]
-                         for c in INTERVENTIONS] for h in SITES] for m in PAIR])
+                         for c in INTERVENTIONS] for h in SITES] for m in CURVES])
     check(np.all((values >= 0) & (values <= 1)), "sensitivity scores")
     return 100 * values
 
 
-def site_reversals(scores: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Order hospitals by the first observed reversal, then by the preceding gap."""
-    gaps = (scores[0] - scores[1]).mean(axis=-1)
-    # A single step is only warranted if the sign changes exactly once at each site.
-    check(np.all(gaps[:, 0] > 0) and np.all(gaps[:, -1] < 0), "timing endpoints")
-    check(np.all(gaps != 0) and np.all(np.diff(np.sign(gaps), axis=1) <= 0), "timing reversal")
-    first = np.argmax(gaps < 0, axis=1)
-    prior = gaps[np.arange(len(gaps)), first - 1]
-    order = np.lexsort((prior, first))
-    return order, np.vstack([gaps[order], gaps.mean(axis=0)]), first[order]
+def endpoint_gaps(scores: np.ndarray) -> np.ndarray:
+    """Keep both endpoints even when a site recrosses during the intervention."""
+    gaps = (scores[[0, 2]] - scores[1]).mean(axis=-1)
+    endpoints = np.concatenate([x[:, [0, -1]] for x in gaps], axis=1)
+    return np.vstack([endpoints, endpoints.mean(axis=0)])
 
 
 def mean_curve(ax: plt.Axes, bench: Study, scores: np.ndarray, levels: np.ndarray) -> None:
     per_seed = scores.mean(axis=1)
-    ax.set(xlim=(-.35, 18.35), ylim=(73.5, 86.2), xticks=levels,
-           yticks=range(74, 87, 2))
+    ax.set(xlim=(-.35, 18.35), ylim=(73.5, 88.6), xticks=levels, yticks=range(74, 89, 2))
     ax.set_ylabel("AUROC (%)", labelpad=2.6)
-    ax.set_xlabel("Independently shifted leads", labelpad=3.2)
+    ax.set_xlabel("Independently shifted leads", labelpad=2.7)
     ax.grid(axis="y", color=RULE, lw=.42)
-    for i, (col, marker) in enumerate(zip(PAIR_INKS, ("o", "s"))):
+    handles = []
+    for i, (col, marker) in enumerate(zip(CURVE_INKS, ("o", "s", "^"))):
         y = per_seed[i].mean(axis=-1)
         sd = per_seed[i].std(axis=-1, ddof=1)
         check(np.all(y - sd >= ax.get_ylim()[0]) and np.all(y + sd <= ax.get_ylim()[1]),
               "mean curve bounds")
-        ax.fill_between(levels, y - sd, y + sd, color=col, alpha=.115, lw=0, zorder=0)
-        ax.plot(levels, y, color=col, lw=1.55, marker=marker, ms=3.95 if not i else 3.55,
-                mfc=col if not i else "white", mec=col, mew=1.1, solid_capstyle="round")
-        x, label_y = (2.05, 85.35) if not i else (12.4, 81.55)
-        ax.text(x, label_y, bench.meta[PAIR[i]]["label"], color=col, weight="bold",
-                fontsize=8.5, va="center")
-        ax.text(18.85, y[-1], f"{y[-1]:.2f}", ha="left", va="center", color=col, fontsize=8.25)
+        ax.fill_between(levels, y - sd, y + sd, color=col, alpha=.11, lw=0, zorder=0)
+        line, = ax.plot(levels, y, color=col, lw=1.38, marker=marker, ms=3.7 if i != 2 else 4.1,
+                       mfc="white" if i == 1 else col, mec=col, mew=.94, solid_capstyle="round",
+                       label=bench.meta[CURVES[i]]["label"])
+        handles.append(line)
+        ax.text(18.78, y[-1] + [0., .31, -.31][i], f"{y[-1]:.2f}",
+                ha="left", va="center", color=col, fontsize=8.35)
+    ax.legend(handles=[handles[j] for j in (2, 0, 1)], loc="upper right", bbox_to_anchor=(1.025, 1.06),
+              frameon=True, framealpha=1., edgecolor="none", facecolor="white", handlelength=1.65, handletextpad=.5, labelspacing=.25, fontsize=8.25)
 
 
-def site_matrix(ax: plt.Axes, scores: np.ndarray, levels: np.ndarray) -> None:
-    order, data, first = site_reversals(scores)
-    n = len(order)
-    colors = [(0, "#153E64"), (.32, "#8BB2CE"), (.5, "#FBFAF6"),
-              (.68, "#E09A74"), (1, "#782C1A")]
-    cm = LinearSegmentedColormap.from_list("gap", colors)
-    norm = Normalize(vmin=-15, vmax=15)
-    check(abs(data).max() <= 15, "AUROC gap color scale")
-    ax.set(xlim=(-.5, len(levels) - .5), ylim=(n + .5, -.5))
-    ax.set_yticks(range(n + 1), [LABELS[SITES[i]] for i in order] + ["Mean"])
-    ax.set_xticks(range(len(levels)), levels)
+def site_matrix(ax: plt.Axes, scores: np.ndarray) -> None:
+    data = endpoint_gaps(scores)
+    n = len(SITES)
+    cm = LinearSegmentedColormap.from_list("gap", ["#23557F", "#97B9D3", "#FBFAF6",
+                                                   "#EDB08B", "#9B3917"])
+    norm = Normalize(vmin=-15, vmax=15, clip=False)
+    check(abs(data).max() <= 15, "endpoint color scale")
+    ax.set(xlim=(-.5, 3.62), ylim=(n + .5, -.5))
+    ax.set_yticks(range(n + 1), [LABELS[h] for h in SITES] + ["Mean"])
+    xs = [0, 1, 2.12, 3.12]
+    ax.set_xticks(xs, ["Joint", "Separate"] * 2)
+    ax.xaxis.tick_top()
     ax.spines[:].set_visible(False)
-    ax.tick_params(length=0, pad=3.6)
-    ax.tick_params(axis="x", pad=6.0)
+    ax.tick_params(length=0, pad=3.4)
     ax.get_yticklabels()[-1].set_weight("bold")
-    ax.set_xlabel("Independently shifted leads", labelpad=3.2)
-    ax.axhline(n - .5, color="white", lw=2.6)
-    for i in range(1, n):
-        ax.axhline(i - .5, lw=1, c="white")
-    for j in range(1, len(levels)):
-        ax.axvline(j - .5, lw=.6, c="white")
-    # Trace cell edges rather than estimating a crossing between measured doses.
-    ax.plot(np.repeat(first - .5, 2), np.repeat(np.arange(n + 1) - .5, 2)[1:-1],
-            color="#423D39", lw=.88, solid_capstyle="butt", solid_joinstyle="miter")
+    for j, label in enumerate(("EfficientNetV2-S", "DenseNet-121")):
+        ax.text(.5 + j * 2.12, 1.16, label, transform=ax.get_xaxis_transform(),
+                weight="bold", ha="center", va="bottom", fontsize=8.6)
     for (i, j), gap in np.ndenumerate(data):
-        ax.add_patch(Rectangle((j - .5, i - .5), 1, 1, facecolor=cm(norm(gap)),
-                               edgecolor="none", zorder=0))
-        value = format(gap, "+.2f" if i == n else "+.1f").replace("-", "−")
-        ax.text(j, i, value, ha="center", va="center", fontsize=7.95 if i == n else 8.15,
-                weight="bold" if i == n else "normal", color="white" if abs(gap) > 8.5 else INK)
+        x = xs[j]
+        ax.add_patch(Rectangle((x - .5, i - .5), 1, 1, facecolor=cm(norm(gap)),
+                               edgecolor="white", lw=.78, zorder=0))
+        ax.text(x, i, f"{gap:+.2f}".replace("-", "−"), ha="center", va="center",
+                fontsize=8.8, weight="bold" if i == n else "normal",
+                color="white" if abs(gap) > 10 else INK)
+    ax.axhline(n - .5, color="white", lw=2.5)
+    ax.set_xlabel("AUROC difference (percentage points)", labelpad=6.2)
 
 
 @mpl.rc_context({"font.family": "Liberation Sans", "font.size": 8.3})
 def overview(bench: Study) -> None:
-    """Use direct labels on the curves and the same model colors for signed gaps."""
     scores = timing_profiles()
     levels = np.array([0, *STEPS, 18])
-    fig = plt.figure(figsize=(6.75, 2.24))
-    fig.text(.002, .984, "(a)   Four-hospital mean AUROC", fontsize=9.45, weight="bold", va="top")
-    fig.text(.490, .984, "(b)   EfficientNetV2-S − CBraMod (AUROC points)",
-             fontsize=9.45, weight="bold", va="top")
-    mean_curve(fig.add_axes([.059, .203, .355, .652]), bench, scores, levels)
-    site_matrix(fig.add_axes([.565, .203, .431, .652]), scores, levels)
+    fig = plt.figure(figsize=(6.75, 2.33))
+    fig.text(.004, .98, "(a)   Four-hospital mean AUROC", fontsize=9.45, weight="bold", va="top")
+    fig.text(.54, .98, "(b)   Difference from CBraMod", fontsize=9.45, weight="bold", va="top")
+    mean_curve(fig.add_axes([.059, .195, .400, .658]), bench, scores, levels)
+    site_matrix(fig.add_axes([.618, .158, .379, .543]), scores)
     fig.savefig(PAPER / "overview.pdf", metadata=META)
     fig.savefig(PAPER / "overview.png", dpi=320)
     plt.close(fig)

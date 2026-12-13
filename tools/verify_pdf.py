@@ -82,16 +82,72 @@ def verify_diagnostics(pages: list[str]) -> int:
 def verify_timing_matrix(first_page: str) -> None:
     """Check all printed gaps independently of the plotting array and row sort."""
     controls = {(r["model"], r["site"], r["condition"]): r for r in read("input_controls")}
-    conditions = ["joint_shift", *(f"partial_{i}" for i in (1, 3, 6, 9, 12, 15)), "separate_shifts"]
-    for label, site in (("Qilu", "qilu"), ("Chifeng", "chifeng"), ("Tiantan", "tiantan"),
-                        ("Xi’an", "xian"), ("Mean", "")):
-        def gap(condition: str) -> float:
-            return 100 * mean(float(controls["efficientnet_v2_s", h, condition][f"seed{s}"])
+    conditions = ["joint_shift", "separate_shifts"]
+    figure = first_page.split("Figure 1.")[0].replace("−", "-")
+    labels = ["Xi’an", "Qilu", "Tiantan", "Chifeng", "Mean"]
+    check(re.findall("|".join(labels), figure) == labels, "Figure 1 site order")
+    cells = re.findall(r"[+-]\d+\.\d+", figure)
+    check(len(cells) == 4 * len(labels), "Figure 1 endpoint count")
+    for i, site in enumerate([*SITES, ""]):
+        def gap(model: str, condition: str) -> float:
+            return 100 * mean(float(controls[model, h, condition][f"seed{s}"])
                               - float(controls["cbramod", h, condition][f"seed{s}"])
                               for h in ([site] if site else SITES) for s in FIVE)
-        numbers = [format(gap(k), "+.1f" if site else "+.2f") for k in conditions]
-        check(any(label in line and re.findall(r"[+-]\d+\.\d+", line.replace("−", "-")) == numbers
-                  for line in first_page.splitlines()), ("Figure 1", label))
+        numbers = [format(gap(m, k), "+.2f") for m in ("efficientnet_v2_s", "densenet121")
+                   for k in conditions]
+        check(cells[i*4:(i+1)*4] == numbers, ("Figure 1", labels[i]))
+
+
+def verify_followup(pages: list[str]) -> None:
+    """Reconstruct Tables 10–12 from the aggregate records alongside the paper."""
+    inventory = next(p for p in pages if "Signal inventory before exclusions." in p)
+    lines = [r.strip() for r in inventory.splitlines() if r.rstrip().endswith("Unverified")]
+    audit = read("signal_audit")
+    check(len(lines) == len(audit) == 6, "inventory rows")
+    for line, row in zip(lines, audit):
+        counts = [int(row[k]) for k in ("windows", "short", "all_flat")]
+        counts.append(int(row["float32_y0"]) + int(row["float32_y1"]))
+        pct = [float(row[k])*1e6 for k in ("p05", "p50", "p95")]
+        check(line.split()[-8:-1] == [f"{x:,}" for x in counts] + [f"{x:.2f}" for x in pct],
+              ("signal inventory", row["site"]))
+    scale = inventory.split("Changing only the gain.")[1].split("Storage precision")[0]
+    sensitivity = read("gain_sensitivity")
+    check(len(sensitivity) == 150, "scale coverage")
+    for model in ("cbramod", "brainpro"):
+        for gain in (1, .001, .000001):
+            cells = [float(r["auroc"]) for r in sensitivity if r["model"] == model
+                     and r["site"] in SITES and float(r["relative_gain"]) == gain]
+            check(len(cells) == 20 and f"{100*mean(cells):.2f}" in scale, ("scale", model, gain))
+    checks = next(p for p in pages if "F1 at fixed review budgets." in p)
+    alerts = read("alert_budget")
+    ref = [r for r in read("external") if r["view"] == "record"]
+    for model in ("densenet121", "efficientnet_v2_s", "cbramod", "brainpro"):
+        name = next(r["label"] for r in read("models") if r["model"] == model)
+        actual = next(r for r in checks.splitlines() if r.strip().startswith(name+" ")
+                      and len(re.findall(r"\d+\.\d{2}", r)) == 4)
+        values = [mean(float(r["f1"]) for r in alerts if r["model"] == model and int(r["budget"]) == b)
+                  for b in (5, 10, 20)]
+        values.append(mean(float(r["f1"]) for r in ref if r["model"] == model))
+        check(re.findall(r"\d+\.\d{2}", actual) == [f"{100*x:.2f}" for x in values], name)
+    rows = [r.replace("−", "-") for r in checks.splitlines() if re.search(r"\d/5\s*$", r)]
+    check(len(rows) == 4, "public control rows")
+    gaps = {(r["model"], r["cohort"], r["condition"]): r for r in read("public_gaps")}
+    for i, line in enumerate(rows):
+        key = ("efficientnet_v2_s", "densenet121")[i//2], ("vepi", "kural")[i%2]
+        vals = [float(gaps[key + (cond,)][field]) for cond in ("joint", "separate", "change")
+                for field in ("delta", "p025", "p975")]
+        check(re.findall(r"-?\d+\.\d{2}", line) == [f"{100*x:.2f}" for x in vals]
+              and line.strip().endswith(gaps[key + ("change",)]["reversals"]+"/5"), key)
+
+    repeated = {(r["model"], int(r["draw"]), r["condition"]):
+                mean(float(r[f"seed{s}"]) for s in FIVE) for r in read("kural_offsets")}
+    paragraph = checks.split("Sensitivity to the offsets.")[-1].replace("−", "-")
+    for model in ("efficientnet_v2_s", "densenet121"):
+        first, last = [[100*(repeated[model, j, k] - repeated["cbramod", j, k])
+                        for j in range(2032, 2064)] for k in ("joint_shift", "separate_shifts")]
+        n = sum(a > 0 > b for a, b in zip(first, last))
+        check(f"{n}/32" in paragraph and all(f"{mean(v):+.2f}" in paragraph
+                                             for v in (first, last)), ("offset draws", model))
 
 
 def embedded_fonts(path: Path) -> set[str]:
@@ -119,7 +175,9 @@ def main() -> None:
     pages = unicodedata.normalize("NFKC", content).split("\f")
     verify_timing_matrix(pages[0])
     verify_figure_fonts()
-    print("Verified 40 Figure 1 differences and embedded Times New Roman in Figures 2–13.")
+    verify_followup(pages)
+    print("Verified the signal inventory, workload budgets and public comparisons.")
+    print("Verified 20 Figure 1 differences and embedded Times New Roman in Figures 2–13.")
     summary, details = expected()
     roster = {m["model"]: m for m in read("models")}
     families = list(dict.fromkeys(r["family"] for r in roster.values()))

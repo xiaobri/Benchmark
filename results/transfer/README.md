@@ -1,6 +1,6 @@
 # Five-hospital aggregate records
 
-[Browse the two benchmark tables](tables.md) · [Read the paper](../../paper/main.pdf) · [Verifier](../../tools/transfer.py)
+[Browse the two main tables](tables.md) · [Read the paper](../../paper/main.pdf) · [Verifier](../../tools/transfer.py)
 
 The release covers 39 configurations × 5 seeds × 4 external hospitals. All 780 evaluations contribute to three views of the same predictions. The public records contain aggregates. They exclude identifiers, window-level predictions, EEG, private manifests and model weights.
 
@@ -14,6 +14,8 @@ The release covers 39 configurations × 5 seeds × 4 external hospitals. All 780
 | [training_overlap.csv](training_overlap.csv) | 195 | Distinct Chifeng matches in downstream training through the selected epoch |
 | [external.csv](external.csv) | 2,340 | View, configuration, seed and hospital, with operating point, source and hospital metrics and confusion counts |
 | [all_seeds.csv](all_seeds.csv) | 585 | Configuration × view × four sites and their equal-weight mean, with sample SD across seeds |
+
+The [datasheet](../../DATASHEET.md) documents physical calibration, clinical labeling, linkage and review status. The [signal inventory](signal_audit.csv) reports pre-exclusion window counts by site, precision and class. Its p05, p50 and p95 summarize the median lead SD per window in raw stored units. Directory counts are recording proxies.
 
 ## Selection and metrics
 
@@ -42,9 +44,24 @@ We checked the training budget and validation metrics of all 5,850 epochs agains
 | [recording_sensitivity.csv](recording_sensitivity.csv) | 230 | F1 and seven paired differences, with bootstrap quantiles and single-directory deletion extrema |
 | [recording_ranks.csv](recording_ranks.csv) | 195 | F1 rank quantiles and top-one and top-five frequencies in the same resamples |
 | [thresholds.csv](thresholds.csv) | 156 | Maximum F1 and maximum recall for twelve false-positive budgets, averaged over five seeds within each external site |
-| [input_controls.csv](input_controls.csv) | 168 | AUROC by training seed for each model, site and input condition on the paired diagnostic sample |
+| [input_controls.csv](input_controls.csv) | 192 | AUROC by training seed for each model, site and input condition on the paired diagnostic sample |
 
 Use descending midranks for ties. Pair reversals exclude pairs tied on either side. The five rotations for model selection share recordings and training runs. The hindsight comparison uses external outcomes and is unavailable when selecting a model.
+
+## Follow-up records
+
+| File | Rows | Contents |
+|:--|--:|:--|
+| [signal_audit.csv](signal_audit.csv) | 6 | Source train, source validation and all four external cohorts before exclusions |
+| [gain_sensitivity.csv](gain_sensitivity.csv) | 150 | Two frozen EEG classifiers × five hospitals × five seeds × three gains. Includes AUROC, number of distinct probabilities and population SD of the scores |
+| [alert_budget.csv](alert_budget.csv) | 2,340 | Model, seed, hospital, budget per thousand windows, counts and metrics after calibration |
+| [public_timing.csv](public_timing.csv) | 24 | Two public cohorts, four frozen checkpoints per seed and three conditions, five AUROCs per row |
+| [public_gaps.csv](public_gaps.csv) | 12 | Paired AUROC gaps from CBraMod, shift-induced changes, participant intervals and seed reversals |
+| [kural_offsets.csv](kural_offsets.csv) | 256 | 32 common offset draws × four models × two conditions. Each row reports five AUROCs on the same 100 Danish participants |
+
+The [gain experiment](../../tools/gain_sensitivity.py) uses the intact windows of the Figure 1 sample and all Xiehe validation positives with 4,096 negatives sampled without replacement (NumPy seed 2026). Given those labels, pass `measure` a predictor that multiplies the original filtered 19 × 800 float32 input by the specified ratio, then returns the same checkpoint's sigmoid outputs in sample order. Use batches of 128 for CBraMod and 64 for BrainPro. This modifies the evaluation input only. The two reduced gains undo hypothetical over-amplification by factors of 1,000 and 1,000,000. The test does not identify a correct calibration.
+
+For [fixed workload](../../tools/alert_budget.py), the cutoff is the first excluded score in descending order per target site and seed. Predictions strictly exceed the cutoff. We do not break ties or fit on target labels. The budgets are 5, 10 or 20 flagged windows per thousand. The post hoc [public tests](../../tools/public_timing.py) draw the joint offset from the first lead of the independent condition. They use all 14,279 screened vEpiSet windows and all 100 Kural segments. Paired differences, bootstrap bounds and changes are fractions. The paper multiplies them by 100. Each change subtracts the joint gap from the independent gap.
 
 ## Diagnostic replay
 
@@ -55,7 +72,7 @@ Use descending midranks for ties. Pair reversals exclude pairs tied on either si
 - `intact` uses unmodified signals. The two shift endpoints apply a shared offset or a separate offset to each lead.
 - `partial_k` draws on a nested permutation of the other 18 leads per window. Exactly k receive their own offsets. The remainder use the offset of the first lead, Fp1. Coincident draws are possible.
 - `shuffle_time` preserves simultaneous blocks across leads and changes their temporal order. `shuffle_leads` randomizes channel positions, preserving entire time series.
-- The five basic conditions cover six models at four hospitals. Six intermediate conditions cover EfficientNetV2-S and CBraMod. Each cell has five training seeds. AUROC is computed separately for every site and seed. Figure 1 averages sites within seeds before computing mean and sample SD.
+- The five basic conditions cover six models at four hospitals. Six intermediate conditions cover EfficientNetV2-S, DenseNet-121 and CBraMod. Each cell has five training seeds. AUROC is computed separately for every site and seed. Figure 1 averages sites within seeds before computing mean and sample SD.
 
 Only aggregate scores are public. Private replay requires the original preprocessing, checkpoints and windows. The optional transform tests use PyTorch (2.4.0 for the experiments). [Table calculations](../../tools/gaps.py) use the released counts to decompose F1 at each original operating point, averaging over both orders of substituting recall and false-positive rate. This avoids applying the nonlinear F1 formula to averaged rates.
 

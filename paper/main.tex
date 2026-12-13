@@ -7,27 +7,27 @@
 \definecolor{blueink}{HTML}{254F99}
 \definecolor{gridgray}{HTML}{C7D0DA}
 \hypersetup{colorlinks=true,citecolor=blueink,linkcolor=blueink,urlcolor=blueink,
-  pdftitle={Beyond Source Validation: A Five-Hospital Benchmark for EEG Classification},
-  pdfauthor={EEG benchmark preprint}}
+  pdftitle={When EEG Models Change Rank Across Hospitals},
+  pdfauthor={EEG study preprint}}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi: \nolinkurl{#1}}}
-\icmltitlerunning{Beyond Source Validation: A Five-Hospital EEG Benchmark}
+\icmltitlerunning{When EEG Models Change Rank Across Hospitals}
 
 \definecolor{sdink}{HTML}{455B70}
 \newcommand{\spread}[1]{\hspace{.7pt}{\color{sdink}\fontsize{7.4}{9}\selectfont\(\pm\)\hspace{.5pt}#1}}
 \begin{document}
 \twocolumn[
-\icmltitle{Beyond Source Validation:\texorpdfstring{\\}{ }A Five-Hospital Benchmark for EEG Classification}
+\icmltitle{When EEG Models Change Rank Across Hospitals}
 \begin{icmlauthorlist}
 \icmlauthor{Anonymous authors}{draft}
 \end{icmlauthorlist}
 \icmlaffiliation{draft}{Research preprint. Author details withheld}
-\icmlcorrespondingauthor{EEG benchmark}{\href{https://github.com/xiaobri/Benchmark}{project repository}}
-\icmlkeywords{EEG, benchmarking, transfer learning, model selection}
+\icmlcorrespondingauthor{EEG study}{\href{https://github.com/xiaobri/Benchmark}{project repository}}
+\icmlkeywords{EEG, sensitivity analysis, transfer learning, model selection}
 \vskip 0.3in
 {\begin{minipage}{\textwidth}
 \centering
 \includegraphics[width=\linewidth]{overview.pdf}
-\captionof{figure}{\textbf{Disrupting relative timing reverses the AUROC ranking at all four hospitals.} All 19 leads initially share a circular shift. We then give up to 18 leads independent shifts. (a) Lines show means over five seeds on the same 26,453 windows. Shading spans one sample SD. (b) The stepped line separates the tested settings where EfficientNetV2-S leads (positive) from those where CBraMod leads (negative). Tables~\ref{tab:source} and~\ref{tab:transfer} use the original inputs.}
+\captionof{figure}{\textbf{Disrupting alignment across leads changes the model ranking.} We replay 26,453 windows with a common circular shift and give up to 18 leads independent offsets. (a) Four-hospital means over five seeds. Bands span one sample SD. (b) Each entry subtracts CBraMod's AUROC at the same endpoint. EfficientNetV2-S falls behind at four sites and DenseNet-121 at two. Tables~\ref{tab:source} and~\ref{tab:transfer} use the original signals.}
 \label{fig:overview}
 \end{minipage}}
 \vskip 0.14in
@@ -35,7 +35,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Can validation at one hospital identify the best EEG classifier for another? We compare 39 configurations across five hospitals and five training seeds. On 698,052 external windows, the five highest-ranked configurations by source F1 remain the top five on average, but the winner changes. DenseNet-121 rises from fifth to first. The source winner, EfficientNetV2-S, exceeds the strongest fine-tuned EEG encoder, CBraMod, by 9.48 external F1 points. The advantage comes from fewer false positives at similar recall. Even with a separate optimal cutoff at each hospital, CBraMod trails the transferred EfficientNetV2-S. A controlled test reveals a limit to this advantage. When we disrupt timing across leads, the AUROC ordering reverses at all four sites. We release aggregate results and code for each analysis.
+Can one hospital select the best EEG classifier for another? We study 39 configurations across five hospitals and five training seeds using the supplied binary window labels. On 698,052 external windows, the same five models lead by mean F1, yet DenseNet-121 rises from fifth to first. The source winner, EfficientNetV2-S, exceeds CBraMod by 9.48 external F1 points through fewer false positives at similar recall. Giving each lead an independent time shift instead of a common shift reverses their mean AUROC ordering at all four sites. DenseNet-121 falls behind CBraMod at only two. Two public cohorts show the same direction of change for EfficientNetV2-S. Recording precision also tracks the training label. These results describe sensitivity of fitted models under specific preprocessing choices.
 
 \end{abstract}
 
@@ -46,20 +46,20 @@ Why does a network trained on photographs outperform a pretrained EEG encoder on
 
 We train at Xiehe and transfer each checkpoint and decision threshold unchanged to four hospitals. The best model in each of these two families changes. DenseNet-121 overtakes EfficientNetV2-S, and CBraMod overtakes BrainPro. This makes the choice of comparison consequential.
 
-We separate three questions. How well does the source ranking transfer? Can a different cutoff close the gap between image and EEG models? Which properties of the input sustain their performance? We trace F1 to false positives and misses, compare models under a common false-positive budget and perturb the same windows for six models (Figure~\ref{fig:overview}). We also measure how the conclusions vary across training seeds and recording samples.
+We ask which rankings transfer, whether thresholds explain the gap and which input properties support it. We decompose F1, constrain the fraction of windows flagged and perturb lead timing (Figure~\ref{fig:overview}). Two public cohorts probe the same timing contrast with separate endpoints.
 
 \section{Related Work}
-\paragraph{EEG benchmarking.}
+\paragraph{EEG evaluation across datasets.}
 MOABB makes comparisons of brain--computer interface algorithms reproducible across datasets \citep{moabb}. EEG-FM-Bench varies task organization, adaptation strategy and classifier head across ten paradigms \citep{eegfm}. NeuroAtlas shows that rankings can vary within a domain and studies event-level outcomes where labels permit them \citep{neuroatlas}. We hold the training hospital, task and selection rule fixed. This lets us follow the same fitted scoring function and threshold across hospitals.
 
 \paragraph{Model selection under distribution shift.}
 DomainBed highlights the dependence of generalization comparisons on model selection \citep{domainbed}. Selection on a validation split can inflate its apparent performance \citep{cawley2010}. Repeated fits address one source of variation, while repeated samples address another \citep{bouthillier2021}. We measure both, keeping external labels out of checkpoint and cutoff selection.
 
-\section{Benchmark Protocol}
+\section{Study Design}
 \label{sec:protocol}
 \subsection{Cohorts and overlap audit}
 \label{sec:audit}
-Each example contains the first 19 scalp channels of an electroencephalogram (EEG), truncated or padded to four seconds at a nominal 500~Hz. The supplied binary label applies to a window. No event definition or reliable patient identifier is available. Xiehe provides 731,610 training windows (190,413 positive) and 166,079 validation windows (3,471 positive).
+We take 19 scalp channels and up to 2,000 samples per channel (nominally four seconds), padding shorter inputs. Xiehe supplies 731,610 training windows (190,413 positive) and 166,079 validation windows (3,471 positive). Positive means the supplied target equals one. Event criteria, physical units, patient linkage and site approvals remain unverified (Appendix~\ref{app:integrity}).
 
 \input{transfer_table}
 
@@ -141,7 +141,7 @@ EfficientNetV2-S \citep{effnet} applies local convolutions to a $19\times200$ el
 At the transferred cutoffs, EfficientNetV2-S and CBraMod have similar mean recall (36.65\% and 35.73\%). They produce 11.67 and 28.42 false positives per 1,000 negatives. Precision averages 30.76\% and 16.26\%, respectively. Replacing recall and false-positive rate in both orders and averaging their contributions assigns $+9.72$ F1 points to fewer false positives and $-0.24$ to recall. In contrast, recall accounts for 9.52 of 13.49 points against BrainPro and 16.23 of 19.17 against TCFormer (Table~\ref{tab:gaps}).
 
 \paragraph{Could a new cutoff close the gap?}
-We sweep every distinct score at each site separately for each seed. Even this optimistic use of external labels gives CBraMod 24.12\% F1, below EfficientNetV2-S at its original threshold (30.95\%). At a common ceiling of ten false positives per 1,000 negatives, the two recover 22.30\% and 31.12\% of positives, respectively. The advantage persists in the high-scoring tail. EfficientNetV2-S leads on four-site F1 in all five seeds. The 9.48-point gap has a paired recording interval of $[5.88,17.04]$.
+Even optimizing each cutoff on external labels gives CBraMod 24.12\% F1, below EfficientNetV2-S at its original cutoff (30.95\%). A label-free rule flagging at most 1\% of each site's windows yields 16.96\% and 20.00\%, respectively (Appendix~\ref{app:workload}). The original 9.48-point difference has a paired recording interval of $[5.88,17.04]$.
 
 \begin{figure*}[t]
 \begin{minipage}[t]{.485\linewidth}
@@ -159,9 +159,9 @@ We sweep every distinct score at each site separately for each seed. Even this o
 \end{figure*}
 
 \paragraph{Which signal properties matter?}
-We rotate all leads by a common random offset within each window, preserving their alignment. We then rotate increasing numbers of leads independently (Appendix~\ref{app:controls}). This preserves each lead's circular waveform. EfficientNetV2-S leads CBraMod by 4.03 AUROC points under a common shift and just 0.17 at six independently shifted leads. At nine it trails by 1.63. Four seeds already favor CBraMod at six leads, so the mean crossing is sensitive to training randomness. With all offsets independent, EfficientNetV2-S trails by 5.08 (Figure~\ref{fig:overview}). The reversal holds for each hospital mean and each four-site seed mean.
+A common circular shift preserves lead alignment. We then give increasing numbers of leads independent shifts. EfficientNetV2-S leads CBraMod by 4.03 AUROC points under a common shift and 0.17 at six independent offsets. At nine it trails by 1.63. The endpoint gap is $-5.08$, negative at each site and in each four-site seed mean. DenseNet-121 starts at $+5.66$ and ends at $-0.94$, with small positive margins at Xi'an and Tiantan (Figure~\ref{fig:overview}).
 
-One explanation is that local filters detect coincident changes across leads. Both models lose about 7.45 points when we permute electrode positions instead. Their responses diverge most clearly when relative timing changes. CBraMod changes by only $+0.03$ points between the two endpoints, yet shuffling the order of 20~ms blocks jointly across leads reduces its AUROC from 81.26\% to 63.41\%. It still relies on temporal order. BrainPro also loses 15.97 points under independent shifts relative to a common shift. Sensitivity varies even among EEG encoders.
+Local filters could exploit simultaneous changes. Permuting electrodes costs both EfficientNetV2-S and CBraMod about 7.45 points. Yet CBraMod changes by only $+0.03$ points between shift endpoints. Permuting time blocks jointly across leads drops its AUROC from 81.26\% to 63.41\%. The model remains sensitive to temporal order. The gap between these two models also narrows and changes sign on average in two public cohorts (Appendix~\ref{app:public}).
 
 \subsection{How do hospital differences affect F1?}
 At Chifeng, CBraMod beats EfficientNetV2-S by 3.39 F1 points. Its 24.40\% recall versus 8.69\% outweighs its higher false-positive rate. At Qilu the two have similar recall (54.38\% versus 56.54\%), yet CBraMod makes 56.27 false positives per 1,000 negatives versus 17.00. The F1 gap favors EfficientNetV2-S by 19.05 points.
@@ -200,12 +200,12 @@ DenseNet-121 beats EfficientNetV2-S on four-site F1 in every seed. Its 3.89-poin
 DenseNet-121 ranks first in 89.25\% of four-site draws, followed by ResNet-50 (10.66\%) and EfficientNetV2-S (0.09\%). On Xi'an alone, DenseNet-121 leads in 49.94\%. These frequencies depend on the observed recording pool.
 
 \section{Limitations and Conclusion}
-Our comparisons combine initialization, signal processing, architecture and optimization. Training draws are matched, but computation and pretraining data differ. The perturbations measure input sensitivity. They cannot identify a physiological cause or isolate the effect of pretraining. Patient independence, annotation consistency and pretraining overlap remain unverified.
+The training precision differs sharply by label. All 188,138 float32 training inputs are positive. All held-out arrays are float16. Quantization may provide a shortcut, even after casting to float32. Our main comparisons combine initialization, preprocessing, architecture and optimization. Neither the timing perturbation nor a shared training budget isolates a physiological or architectural cause.
 
-Source validation preserves the shortlist but misses the external winner. EfficientNetV2-S makes fewer false positives than CBraMod and detects more positives than BrainPro. Its lead over CBraMod in AUROC disappears when we disrupt relative timing across leads.
+Source validation preserves the shortlist and misses the external winner. The timing result depends on the comparator, hospital and training seed.
 
 \section*{Impact Statement}
-Adjacent positive windows may represent one event. Clinical use would require a validated target, patient-level evaluation and event-level workload measures. We withhold recordings, identifiers and individual predictions.
+Window labels cannot support clinical event counts. Patient separation and the scope of ethics review require institutional confirmation. We provide analysis code and aggregate results. We withhold clinical recordings, identifiers and individual predictions.
 
 \section*{AI Disclosure Statement}
 An OpenAI coding assistant helped run experiments, audit data, analyze results, search literature, generate plots and draft the manuscript. The analyses and text await author review.

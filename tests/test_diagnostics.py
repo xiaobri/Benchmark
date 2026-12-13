@@ -55,7 +55,7 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_control_coverage(self) -> None:
         keys = {(m, h, c) for m in MODELS for h in SITES for c in CONDITIONS}
-        keys |= {(m, h, f"partial_{k}") for m in (BASE, "cbramod") for h in SITES for k in STEPS}
+        keys |= {(m, h, f"partial_{k}") for m in (BASE, "cbramod", "densenet121") for h in SITES for k in STEPS}
         rows = read("input_controls")
         self.assertEqual(len(rows), len(keys))
         self.assertEqual({(r["model"], r["site"], r["condition"]) for r in rows}, keys)

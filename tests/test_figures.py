@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 from statistics import mean
 
-from overview import INTERVENTIONS, PAIR, site_reversals, timing_profiles
+from overview import INTERVENTIONS, CURVES, endpoint_gaps, timing_profiles
 from radars import AXES, LIMITS, profiles
 from study import FINE, MACRO, Study
 from transfer import FIVE, SITES, read
@@ -17,8 +17,8 @@ class FigureTests(unittest.TestCase):
 
     def test_overview_paired_timing_curve(self) -> None:
         profiles = timing_profiles()
-        self.assertEqual(profiles.shape, (2, 4, 8, 5))
-        self.assertEqual(PAIR, ("efficientnet_v2_s", "cbramod"))
+        self.assertEqual(profiles.shape, (3, 4, 8, 5))
+        self.assertEqual(CURVES, ("efficientnet_v2_s", "cbramod", "densenet121"))
         self.assertEqual(INTERVENTIONS[0], "joint_shift")
         self.assertEqual(INTERVENTIONS[-1], "separate_shifts")
         gaps = profiles[0] - profiles[1]
@@ -31,21 +31,20 @@ class FigureTests(unittest.TestCase):
         for i, expected in ((0, 4.03), (3, .17), (4, -1.63), (7, -5.08)):
             self.assertEqual(round(float(gaps[:, i].mean()), 2), expected)
 
-    def test_stepped_boundary_tracks_observed_sign_changes(self) -> None:
+    def test_site_specific_endpoint_comparisons(self) -> None:
         scores = timing_profiles()
-        order, rows, first = site_reversals(scores)
-        levels = [0, 1, 3, 6, 9, 12, 15, 18]
-        self.assertEqual([SITES[i] for i in order], ["qilu", "chifeng", "tiantan", "xian"])
-        self.assertEqual([levels[k] for k in first], [3, 6, 12, 12])
-        for row, k in zip(rows[:-1], first):
-            self.assertTrue((row[:k] > 0).all())
-            self.assertTrue((row[k:] < 0).all())
-        for j, item in enumerate(rows[-1]):
-            self.assertAlmostEqual(item, mean(rows[:-1, j]))
-        # A second sign change at one hospital cannot be shown with one boundary.
-        scores[:, 0, 1, :] = scores[::-1, 0, 1, :].copy()
-        with self.assertRaisesRegex(ValueError, "timing reversal"):
-            site_reversals(scores)
+        data = endpoint_gaps(scores)
+        self.assertEqual(data.shape, (5, 4))
+        self.assertEqual([round(float(x), 2) for x in data[-1]], [4.03, -5.08, 5.66, -.94])
+        self.assertTrue((data[:-1, 0] > 0).all())
+        self.assertTrue((data[:-1, 1] < 0).all())
+        self.assertTrue((data[:-1, 2] > 0).all())
+        self.assertEqual([SITES[i] for i in range(4) if data[i, 3] < 0], ["qilu", "chifeng"])
+        for j, item in enumerate(data[-1]):
+            self.assertAlmostEqual(item, mean(data[:-1, j]))
+        xian = SITES.index("xian")
+        gaps = (scores[2, xian] - scores[1, xian]).mean(axis=1)
+        self.assertTrue(gaps[-2] < 0 < gaps[-1])
 
     def test_radar_spokes_and_signed_labels(self) -> None:
         records = {(r["model"], r["site"], r["metric"]): r for r in read("distributions")}

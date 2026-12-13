@@ -1,14 +1,31 @@
-# Beyond Source Validation: A Five-Hospital Benchmark for EEG Classification
+# When EEG Models Change Rank Across Hospitals
 
-**[Read the paper (PDF)](paper/main.pdf)** · [Full benchmark tables](results/transfer/tables.md) · [Five-seed scores](results/transfer/distributions.csv) · [Protocol and data dictionary](results/transfer/README.md) · [BibTeX](paper/references.bib)
+**[Read the paper (PDF)](paper/main.pdf)** · [Full comparison tables](results/transfer/tables.md) · [Five-seed scores](results/transfer/distributions.csv) · [Protocol and data dictionary](results/transfer/README.md) · [Datasheet](DATASHEET.md) · [BibTeX](paper/references.bib)
 
-We compare **39 configurations across five hospitals**. Each configuration has five runs with seeds 0, 1, 2, 3 and 42. A checkpoint and threshold selected on Xiehe validation data are used unchanged at Xi’an, Qilu, Tiantan and Chifeng. The primary evaluation spans 698,052 external EEG windows. This is a research preprint in ICML 2027 format.
+We compare **39 configurations across five hospitals**. Each configuration has five runs with seeds 0, 1, 2, 3 and 42. A checkpoint and threshold selected on Xiehe validation data are used unchanged at Xi’an, Qilu, Tiantan and Chifeng. The primary evaluation spans 698,052 external EEG windows. This is an empirical study in ICML 2027 format.
 
-## Why does EfficientNetV2-S lead the EEG encoders?
+**Scope of the draft.** Our audit found that all 188,138 float32 training windows carry positive labels. Every held-out file uses float16. The physical unit, clinical event definition, patient-level separation, ethics coverage and access terms for the five hospital exports are unverified. The [datasheet](DATASHEET.md) documents the available evidence and limitations. Only aggregate results are released.
+
+## Which rankings depend on alignment across leads?
 
 [![Figure 1. On the same 26,453 windows, the AUROC advantage of EfficientNetV2-S over CBraMod reverses at all four sites when the 19 leads receive independent time shifts.](paper/overview.png)](paper/overview.pdf)
 
-**The lead depends on relative timing.** We replayed six models across all five seeds on a paired subset of 26,453 external windows. At zero on the horizontal axis, every lead receives the same circular shift. As more leads get independent shifts, the AUROC gap between EfficientNetV2-S and CBraMod changes from **+4.03 to −5.08 points**. All four site means reverse, with the largest change at Qilu. Shading shows one sample SD over training seeds. This controlled change can also move padding or recording artifacts. It cannot establish a physiological mechanism.
+**The lead depends on relative timing.** We replayed six models across all five seeds on a paired subset of 26,453 external windows. At zero on the horizontal axis, every lead receives the same circular shift. As more leads get independent shifts, the AUROC gap between EfficientNetV2-S and CBraMod changes from **+4.03 to −5.08 points**. All four site means reverse, with the largest change at Qilu. DenseNet-121 moves from **+5.66 to −0.94 points** relative to CBraMod. It still leads at Xi’an and Tiantan. Shading shows one sample SD over training seeds. This controlled change can also move padding or recording artifacts. It cannot establish a physiological mechanism.
+
+**Two public cohorts.** We froze the same Xiehe checkpoints and changed only the offsets within each processed window. Each cell below is the mean AUROC difference in percentage points, EfficientNetV2-S minus CBraMod.
+
+| Public evaluation | Joint offsets | Independent offsets | Paired change (95% interval) | Seeds reversing |
+|---|---:|---:|---:|---:|
+| [vEpiSet](https://doi.org/10.1038/s41597-025-04572-1), 14,279 windows | +7.30 | −10.72 | −18.02 [−24.48, −11.89] | 5/5 |
+| [Kural et al.](https://doi.org/10.1212/WNL.0000000000009439), 100 people | +12.23 | −1.30 | −13.53 [−21.48, −6.28] | 4/5 |
+
+The vEpiSet task uses IED labels. The Kural study recruited at [two Danish centers](https://pmc.ncbi.nlm.nih.gov/articles/PMC7526669/). We used pooled clinical classifications for selected sharp transients. Its interval for the final gap spans zero. DenseNet-121 retains a small mean advantage over CBraMod in both cohorts. We report the [seed results](results/transfer/public_timing.csv) and [paired participant bootstrap](results/transfer/public_gaps.csv) separately because the targets differ.
+
+**How often does the ranking reverse?** On the same 100 Danish patients we ran [32 paired sets of offsets](results/transfer/kural_offsets.csv), including the draw above. The five-seed AUROC gap relative to CBraMod shrank on every draw. EfficientNetV2-S reversed on 27/32 draws (mean gap +11.25 to −2.70 points) and DenseNet-121 on 17/32 (+10.09 to +0.07). The decline is more consistent than the reversal.
+
+**Input scale matters.** With frozen weights on the intact Figure 1 subset, multiplying the original EEG inputs by 1, 0.001 and 0.000001 gave four-site mean AUROCs of 81.26%, 61.81% and 61.56% for CBraMod and 79.29%, 50.60% and 49.88% for BrainPro. This [gain test](results/transfer/gain_sensitivity.csv) quantifies sensitivity to a change at inference. Physical calibration requires independent records.
+
+**Fixed workload without target labels.** Flagging at most 1% of each site's windows gives mean F1 of 23.26% for DenseNet-121, 20.00% for EfficientNetV2-S, 16.96% for CBraMod and 12.45% for BrainPro. This retrospective baseline uses the score distribution at the target site. It limits windows reviewed and does not estimate clinical alarms per hour. [All 39 configurations and three budgets](results/transfer/alert_budget.csv)
 
 **The errors differ by comparator.** On the full, unmodified sample EfficientNetV2-S averages 30.95% F1, versus 21.47% for CBraMod. Their recall is similar, but EfficientNetV2-S makes 11.67 false positives per 1,000 negatives versus 28.42. Even choosing a separate cutoff on each test set raises CBraMod to only 24.12% F1. Against BrainPro and TCFormer, higher recall accounts for most of the advantage. Against the recent image backbone LowFormer-E2, the gap is only 0.50 points and the paired recording interval spans zero.
 
@@ -59,9 +76,13 @@ Fine-tuning increases mean external F1 in **30 of 30 encoder–seed pairs**. Omi
 
 ### Figure design
 
-Figure 1 pairs the four-hospital mean curves with the AUROC difference at each hospital for all eight shift settings. The stepped line marks the first tested setting where CBraMod overtakes EfficientNetV2-S. This happens with 3 independently shifted leads at Qilu, 6 at Chifeng and 12 at both Tiantan and Xi’an.
+Figure 1 shows all eight shift settings for three models on the left, with paired endpoint differences from CBraMod on the right. Positive differences favor the named image backbone. The 0 setting is a shared shift. At 18 the other leads each receive their own offset relative to the reference lead.
 
-Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this benchmark.
+Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.com/xw1216/EEG-FM-Bench) ([paper, p. 6](https://arxiv.org/pdf/2508.17742#page=6)) to five hospital axes. All plotted scores come from this study.
+
+## Follow-up training protocol
+
+The two [controlled comparisons](FOLLOWUP.md) use only DenseNet-121, EfficientNetV2-S, CBraMod and BrainPro. The five-seed follow-up is in progress and its partial results are excluded from the tables. The [protocol code](tools/controlled_training.py) specifies the contrast definitions, sampler, tuning grid and stopping rules.
 
 ## Verify or rebuild
 
@@ -81,7 +102,7 @@ python3 tools/gaps.py --write
 python3 tools/transfer_figures.py
 ```
 
-The PDF check verifies the 40 differences in Figure 1, the embedded figure fonts, both main tables, the Chifeng sensitivity analysis and the three diagnostic tables. Install Tectonic and Poppler's `pdftotext` and `pdffonts`, then run
+The PDF check verifies the 20 endpoint differences in Figure 1, the embedded figure fonts, both main tables, the Chifeng sensitivity analysis and all six diagnostic and audit tables. Install Tectonic and Poppler's `pdftotext` and `pdffonts`, then run
 
 ```bash
 (cd paper && tectonic main.tex)

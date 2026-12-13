@@ -5,7 +5,7 @@ Ten-point average pooling converts the 19-channel input to 200 samples per chann
 TCNet combines an EEG convolutional front end with dilated temporal convolutions. The EEG Transformer encodes 20 successive patches containing all channels. ACTNet-S uses convolution and attention within windows followed by fusion. These three are local implementations. LERD uses the 200 Hz input described below and includes its dynamics and spiking losses. SoftShape uses two internal experts and a load-balancing coefficient of 0.001.
 
 \paragraph{Pretrained EEG models.}
-For the main 200 Hz representation we filter each window at 0.1--75 Hz, apply a 50 Hz notch and resample. Amplitude scaling assumes source values in volts. The common representation uses microvolts divided by 100. LEAF uses robust within-window scaling and spline interpolation to a 65-channel template. Only 19 channels were observed. ELM instead receives 20 bipolar derivations at 100 Hz from the same 19 electrodes. Its checkpoint was pretrained on five-second excerpts.
+For the main 200 Hz representation we filter each window at 0.1--75 Hz, apply a 50 Hz notch and resample. The adapter multiplies stored samples by $10^4$. This equals microvolts divided by 100 only if the stored unit is V. We cannot confirm that premise (Appendix~\ref{app:integrity}). LEAF uses robust within-window scaling and spline interpolation to a 65-channel template. Only 19 channels were observed. ELM instead receives 20 bipolar derivations at 100 Hz from the same 19 electrodes. Its checkpoint was pretrained on five-second excerpts.
 
 Frozen probes use a fixed encoder in evaluation mode, normalization without learned affine parameters, dropout of 0.3 during training and one trainable linear layer. EEGPT uses an average reference at 256 Hz and ST-EEGFormer uses 128 Hz. We use encoder implementations from NeuroAtlas \citep{neuroatlas}. The BSR-VideoMAE-AS probe averages eight spectral video tokens. Replaying 16 Xiehe windows reproduced the stored BSR embeddings exactly. The REVE probe normalizes individual windows, whereas the REVE fine-tuning configuration uses recording-level normalization.
 
@@ -142,6 +142,8 @@ Dropping one site from Figure~\ref{fig:adapt} and averaging over all 30 pairs gi
 
 \clearpage
 \input{diagnostics}
+\clearpage
+\input{integrity}
 \clearpage
 \section{Five-seed score distributions}\label{app:distributions}
 \begin{minipage}{\linewidth}
