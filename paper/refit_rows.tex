@@ -1,8 +1,8 @@
 \newcommand{\refitabstract}{%
-On one paired seed, rounding to float16 before filtering changed external F1 by \(-0.09\) points for EfficientNetV2-S and \(+0.15\) for CBraMod. Their AUROC changes were \(-1.12\) and \(-0.50\) points.%
+On one paired seed, rounding to float16 before filtering changed external F1 by \(-0.09\) to \(+1.22\) points across 3 models. In a separate run, extending CBraMod training beyond epoch 30 raised its best validation AP from 33.23\% to 48.37\%.%
 }
 \newcommand{\refitmain}{%
-At $10^{-4}$ on the restricted split, CBraMod's best AP rose from 33.23\% by epoch 30 to 48.37\% at epoch 60. In separate precision controls, the two models retained their F1 ordering after rounding. Both comparisons use seed 0 (Appendix~\ref{app:refits}).%
+On the restricted split at $10^{-4}$, CBraMod improved from 33.23\% best AP by epoch 30 to 48.37\% at epoch 60. Under a common adapter, float16 rounding changed external F1 by \(-0.09\) to \(+1.22\) points across 3 models. Both checks use seed 0 (Appendix~\ref{app:refits}).%
 }
 \newcommand{\refitcontrols}{%
 For CBraMod on seed 0, rounding before filtering changed F1 by \(+1.53\), \(-2.79\), \(+0.07\) and \(+1.81\) points at Xi'an, Qilu, Tiantan and Chifeng, respectively. The mean alone cannot establish equivalence. Both fits selected epoch 25. Rounding shifted the source cutoff from 0.55 to 0.60, so the F1 differences also reflect threshold selection. AUROC fell by 0.29 to 0.81 points across the four hospitals. Under common preprocessing on seed 0, the EfficientNetV2-S minus CBraMod F1 gap changed from \(+16.68\) to \(+16.43\) points after rounding. EfficientNetV2-S AP changed by \(-2.16\) points.%
@@ -17,7 +17,8 @@ EfficientNetV2-S & Rounded & Seed 0 & 36.78 & 89.50 & 27.60 & \(-0.09\) \\
 EfficientNetV2-S & Original & Seed 0 & 36.87 & 90.61 & 29.75 & --- \\
 CBraMod & Rounded & Seed 0 & 20.35 & 80.87 & 16.03 & \(+0.15\) \\
 CBraMod & Original & Seed 0 & 20.20 & 81.36 & 15.96 & --- \\
-BrainPro & Rounded & Seed 0 & 13.49 & 78.60 & 9.26 & --- \\
+BrainPro & Rounded & Seed 0 & 13.49 & 78.60 & 9.26 & \(+1.22\) \\
+BrainPro & Original & Seed 0 & 12.28 & 77.54 & 9.00 & --- \\
 \bottomrule
 \end{tabular*}\par\endgroup
 \smallskip Differences use rounded minus original within seed and require all four sites in both arms. Five-seed means require five complete pairs.%
