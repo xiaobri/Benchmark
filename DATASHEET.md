@@ -1,6 +1,6 @@
 # Five-hospital EEG study datasheet
 
-**Evidence and access.** This documents an existing set of inputs and the limits of its provenance. It offers no institutional authorization or application route. The source files, individual scores, linkage keys and weights are outside this repository.
+**Evidence and access.** This datasheet describes the EEG inputs, [ethics review and consent](#clinical-oversight-and-distribution) and limits of the available records. The source files, individual scores, linkage keys and weights are outside this repository.
 
 ## Task and labels
 
@@ -76,15 +76,19 @@ For an authorized linkage check use the additional argument `--linkage "$LINKS"`
 
 ## Clinical oversight and distribution
 
-| Site | Approving body and reference | Consent or waiver for secondary analysis | Release or controlled application |
-|---|---|---|---|
-| Xiehe | Unverified | Unverified | Unconfirmed |
-| Xi’an | Unverified | Unverified | Unconfirmed |
-| Qilu | Unverified | Unverified | Unconfirmed |
-| Tiantan | Unverified | Unverified | Unconfirmed |
-| Chifeng | Unverified | Unverified | Unconfirmed |
+The authors confirm that this secondary analysis of hospital EEG data met each site's applicable requirements for ethics review and informed consent. The same author statement covers all five sites.
 
-These entries describe missing evidence in the supplied materials. They do not assert that approval was denied or that data may never leave a site. Each custodian must confirm the study scope, date, decision or coordinating coverage, consent or waiver, and separate rights for source samples and derived scores. An approval number or application route from a related publication does not establish coverage of this study. No data-use agreement (DUA), review contact, application criteria, licensing terms or authorized sample release has been established here.
+| Hospital | Compliance for this analysis | Review board, decision ID and date | Consent or waiver procedure |
+|---|---|---|---|
+| Xiehe | Confirmed by the authors | Unspecified | Unspecified |
+| Xi’an | Confirmed by the authors | Unspecified | Unspecified |
+| Qilu | Confirmed by the authors | Unspecified | Unspecified |
+| Tiantan | Confirmed by the authors | Unspecified | Unspecified |
+| Chifeng | Confirmed by the authors | Unspecified | Unspecified |
+
+“Unspecified” means the study records available for this analysis lack those details. We could not independently verify site-specific institutional review board (IRB) decisions or determine whether participants gave consent or a board waived it at each hospital. The public vEpiSet study reports its own approval separately.
+
+**Access to hospital data.** The authors' confirmation covers use in this study. The repository provides code and aggregate results only. We have no documented permission to share hospital recordings or individual predictions, and no confirmed application process or data-use agreement (DUA) for third-party access.
 
 **Permitted use of this repository.** Reconstruct aggregate tables and figures and evaluate the methods on independently authorized data. These results cannot establish clinical readiness, individual risk, prevalence in an unsampled population, patient-level independence, or a physiological interpretation.
 

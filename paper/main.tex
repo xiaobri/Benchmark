@@ -60,7 +60,7 @@ DomainBed highlights the dependence of generalization comparisons on model selec
 \label{sec:protocol}
 \subsection{Cohorts and overlap audit}
 \label{sec:audit}
-Xiehe supplies 731,610 training windows (190,413 positive) and 166,079 validation windows (3,471 positive). We use 19 channels and 2,000 samples (nominally four seconds), padding shorter inputs. The four-model retraining study restricts validation to 161,206 windows. Event criteria, units, patient links and site approvals remain unverified (Appendix~\ref{app:integrity}).
+Xiehe supplies 731,610 training windows (190,413 positive) and 166,079 validation windows (3,471 positive). We use 19 channels and 2,000 samples (nominally four seconds), padding shorter inputs. The four-model refits use 161,206 validation windows. The authors confirm compliance with applicable ethics review and consent requirements at all five hospitals (Appendix~\ref{app:integrity}).
 
 \input{transfer_table}
 
@@ -210,7 +210,7 @@ The training precision differs sharply by label. All 188,138 float32 training in
 Independent lead shifts reverse one pair's mean ranking at four hospitals. For other pairs the size and direction of the gap vary across hospitals and seeds.
 
 \section*{Impact Statement}
-The supplied labels cannot support clinical event counts. The evidence does not establish patient separation or ethics coverage for secondary use. We provide analysis code and aggregate results. We withhold clinical recordings, identifiers and individual predictions.
+The exports lack clinical event definitions, physical units and patient links. Window scores cannot establish how often a system would miss events or raise false alarms per patient. We share code and aggregate results and keep recordings, identifiers and individual predictions private.
 
 \section*{AI Disclosure Statement}
 We used OpenAI Codex to write and test experiment code, audit exported data, analyze aggregate results, search the literature, create figures and edit the manuscript.

@@ -4,7 +4,9 @@
 
 We compare **39 configurations across five hospitals**. Each configuration has five runs with seeds 0, 1, 2, 3 and 42. A checkpoint and threshold selected on Xiehe validation data are used unchanged at Xi’an, Qilu, Tiantan and Chifeng. The primary evaluation spans 698,052 external EEG windows. This is an empirical study in ICML 2027 format.
 
-**Scope of the evidence.** Our audit found that all 188,138 float32 training windows carry positive labels. Every held-out file uses float16. The physical unit, clinical event definition, patient-level separation, ethics coverage and access terms for the five hospital exports are unverified. The [datasheet](DATASHEET.md) documents the available evidence and limitations. Only aggregate results are released.
+**Ethics and access.** The authors confirm that this secondary analysis met the applicable ethics review and informed consent requirements at all five hospitals. The [datasheet](DATASHEET.md#clinical-oversight-and-distribution) describes the scope of this confirmation and the documentation available for each site. We release code and aggregate results. Hospital recordings, linkage keys and individual predictions remain private.
+
+**Scope of the evidence.** Our audit found that all 188,138 float32 training windows carry positive labels. Every held-out file uses float16. The exports do not establish the physical unit, clinical event definition or patient-level separation.
 
 **Matched-input retraining.** We completed 40 paired fits across four models and five seeds. Rounding every training signal to float16 before filtering reduced the four-site F1 gap between EfficientNetV2-S and CBraMod from 16.60 to 15.22 points. Their ordering persisted in all 20 hospital–seed comparisons. The four cohorts recur across seeds. [Results and limitations](FOLLOWUP.md) · [Recording intervals](results/transfer/precision_recordings.csv)
 
@@ -89,7 +91,7 @@ Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.co
 **Does the selected cutoff explain the F1 change?** We applied each of the two Xiehe cutoffs to both sets of predictions. For DenseNet-121, changing the cutoff accounts for +1.81 points and changing the scores for −0.11 of a +1.71 point total. CBraMod gains +0.98 points from score changes and +0.13 from the cutoff. Components and totals are rounded separately. [Table 15 and methods](paper/main.pdf#page=21) · [Reproduce the comparison](tools/precision_audit.py)
 
 
-The two [controlled comparisons](FOLLOWUP.md) use only DenseNet-121, EfficientNetV2-S, CBraMod and BrainPro. The 39-model tables keep the historical selections. For all refits, [validation exclusions](results/transfer/source_exclusions.json) leave 161,206 windows and zero shared recording codes. Different codes may represent one person. The [signal search](results/transfer/code_overlap.json) found no matching waveform under the 37 codes shared with vEpiSet. This cannot supply the five hospitals’ clinical endpoint or establish their ethics coverage.
+The two [controlled comparisons](FOLLOWUP.md) use only DenseNet-121, EfficientNetV2-S, CBraMod and BrainPro. The 39-model tables keep the historical selections. For all refits, [validation exclusions](results/transfer/source_exclusions.json) leave 161,206 windows and zero shared recording codes. Different codes may represent one person. The [signal search](results/transfer/code_overlap.json) found no matching waveform under the 37 codes shared with vEpiSet. Shared codes cannot establish the clinical endpoint of the five-hospital study.
 
 - [Development AP and stopping history](results/transfer/refit_curves.csv) include complete training runs.
 - [Hospital metrics](results/transfer/refit_transfer.csv) require a fixed source cutoff and evaluation at all four external hospitals.

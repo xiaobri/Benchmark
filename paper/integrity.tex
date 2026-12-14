@@ -36,8 +36,11 @@ All 541,197 negatives use float16. Of 190,413 positives, 188,138 use float32 (98
 \paragraph{Can the source split establish patient separation?}
 No validation EEG hash matched training, even after rounding to float16 and merging signed zeros. Three shared recording codes covered 2,582 validation windows (394 positive). Under those codes 25 validation windows overlapped training intervals in 66 pairs on nominal clocks. No aligned portion matched exactly. In all four-model refits we removed redundant copies, conflicting groups and every validation window under the three codes. This left 161,206 windows (3,034 positive), zero shared codes and zero overlapping pairs on those clocks. Different recordings may still belong to the same patient.
 
-\paragraph{Ethics and access status.}
-For each of Xiehe, Xi'an, Qilu, Tiantan and Chifeng, we could not verify institutional review board (IRB) coverage for this use or obtain documentary evidence of consent or waiver. We cannot infer a waiver from de-identification. The public vEpiSet study reports its own approval and participant or guardian authorization \citep{lin2025vepiset}. We release only aggregate results and code. The release excludes individual predictions, signals and linkage keys.
+\paragraph{Ethics review and informed consent.}
+The authors confirm that this secondary analysis of EEG data from Xiehe, Xi'an, Qilu, Tiantan and Chifeng met each hospital's requirements for ethics review and informed consent. The available records omit institutional review board (IRB) names, decision numbers and dates. They do not specify which sites obtained consent or received a waiver.
+
+\paragraph{Data access.}
+The approval and participant or guardian authorization reported for vEpiSet pertain to that public cohort \citep{lin2025vepiset}. We release code and aggregate results. Hospital recordings, linkage keys and individual predictions remain private.
 \clearpage
 \section{Additional checks on decision rules and lead timing}\label{app:public}
 \subsection{Limiting the number of flagged windows}\label{app:workload}
