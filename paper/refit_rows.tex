@@ -49,7 +49,7 @@ BrainPro & 0.0005 & 38.89 & 46.61 & 80 & 90 & Cap \\
 \newcommand{\pairedtable}{%
 \par\medskip\begin{minipage}{\linewidth}
 \captionof{table}{\textbf{Paired external effects.} Mean change in points $\pm$ SD over $n$ paired seeds with equal site weights. Rounding uses original precision as reference. Other input changes use the rounded fit in stored order. Rate contrasts compare extended searches. Selected rates were 0.001 for image models and 0.0001 for EEG encoders.}\label{tab:paired_refits}
-\begingroup\small\centering
+\begingroup\footnotesize\renewcommand{\arraystretch}{.95}\centering
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
 \toprule
 Model & Contrast & $n$ & $\Delta$F1 & $\Delta$AUROC & $\Delta$AP \\
@@ -61,6 +61,7 @@ DenseNet-121 & Selected vs. base rate & 4 & \(-3.34\pm4.63\) & \(-1.38\pm2.90\) 
 EfficientNetV2-S & Rounded vs. original & 5 & \(-0.27\pm1.56\) & \(-0.60\pm1.53\) & \(+0.31\pm2.65\) \\
 EfficientNetV2-S & Random vs. ImageNet & 5 & \(-17.75\pm6.58\) & \(-13.39\pm4.86\) & \(-15.52\pm5.74\) \\
 EfficientNetV2-S & No bandpass or notch & 5 & \(-1.19\pm2.79\) & \(+0.12\pm1.93\) & \(-0.73\pm3.33\) \\
+EfficientNetV2-S & Random order & 5 & \(-1.32\pm0.97\) & \(-0.77\pm1.87\) & \(-0.29\pm1.98\) \\
 EfficientNetV2-S & Longer at base rate & 4 & \(+0.85\pm1.07\) & \(+0.09\pm0.54\) & \(+0.28\pm1.08\) \\
 EfficientNetV2-S & Longer at selected rate & 4 & \(+0.78\pm1.56\) & \(+0.47\pm0.94\) & \(+0.71\pm1.42\) \\
 EfficientNetV2-S & Selected vs. base rate & 4 & \(-0.67\pm2.40\) & \(+0.41\pm1.77\) & \(+0.20\pm2.80\) \\
