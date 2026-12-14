@@ -5,7 +5,7 @@ In separate matched refits, rounding training signals to float16 before filterin
 In a separate study with common preprocessing and five paired seeds, EfficientNetV2-S led CBraMod in 20 of 20 hospital--seed comparisons after rounding. Their mean F1 gap was 15.22 points (Figure~\ref{fig:precision_sites}). At the base rate, the longer checkpoint search changed external F1 by \(+0.30\) to \(+2.43\) points.%
 }
 \newcommand{\refitcontrols}{%
-The CNN ranking also depends on the protocol. EfficientNetV2-S led DenseNet-121 by 4.68 F1 points with original precision and 2.71 after rounding. Both orders reverse Table~\ref{tab:source}. The refits changed preprocessing and the validation split together, so we cannot separate their contributions.%
+The CNN ranking also depends on the protocol. EfficientNetV2-S led DenseNet-121 by 4.68 F1 points with original precision and 2.71 after rounding. Both orders reverse Table~\ref{tab:source}. The refits changed preprocessing and the validation split together, so we cannot separate their contributions. With longer searches, changing to the family-selected rate shifted F1 by \(-3.34\) to \(+3.37\) points.%
 }
 \newcommand{\roundedtable}{%
 \begingroup\small\centering
@@ -74,6 +74,8 @@ CBraMod & Selected vs. base rate & 4 & \(-3.06\pm1.53\) & \(+0.32\pm1.33\) & \(-
 BrainPro & Rounded vs. original & 5 & \(+0.37\pm1.42\) & \(+0.31\pm1.35\) & \(+0.23\pm0.99\) \\
 BrainPro & No bandpass or notch & 5 & \(-2.83\pm2.70\) & \(-3.71\pm4.31\) & \(-2.12\pm2.47\) \\
 BrainPro & Longer at base rate & 4 & \(+0.30\pm0.33\) & \(+0.61\pm0.79\) & \(+0.41\pm0.66\) \\
+BrainPro & Longer at selected rate & 4 & \(+3.10\pm1.06\) & \(+2.60\pm1.75\) & \(+2.81\pm0.97\) \\
+BrainPro & Selected vs. base rate & 4 & \(+3.37\pm2.31\) & \(+1.22\pm2.06\) & \(+2.89\pm2.59\) \\
 \bottomrule
 \end{tabular*}\par\endgroup
 \end{minipage}%
