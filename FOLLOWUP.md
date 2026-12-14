@@ -1,32 +1,41 @@
 # Controlled follow-up on four classifiers
 
-Tables 1 and 2 and both public replays use the original selections. Tables 13 and 14 describe separate refits on the restricted validation split. The external sample and four-site weighting remain fixed. Compare the two arms of the same model under this protocol.
+Tables 1 and 2 and both public replays use the original selections. Tables 13–16 describe separate refits on the restricted validation split. The external sample and four-site weighting remain fixed. Compare the two arms of the same model under this protocol.
 
 [Validation curves](results/transfer/refit_curves.csv) · [Four-site results](results/transfer/refit_transfer.csv) · [Within-seed changes](results/transfer/refit_pairs.csv)
 
 For the precision test the effect is rounded minus original. Read a positive F1 difference as better transfer after removing the training precision cue. A small difference on one seed cannot establish equivalence or exclude use of that cue. These runs use common preprocessing and cannot identify the effect of rounding under every historical adapter.
 
-## Reading the first matched contrasts
+## Results across all five paired seeds
 
-CBraMod seed 0 selected epoch 25 in both arms. The validation cutoff was 0.55 for the original data and 0.60 after rounding. On the four external hospitals mean F1 moved from 20.20% to 20.35%, AUROC from 81.36% to 80.87%, and AP from 15.96% to 16.03%. F1 changes include the independently selected cutoff. AUROC decreased at all four sites. Deltas use unrounded values.
+All 40 precision fits cover the same 698,052 external windows. Each model uses the same training draws at both precisions for a given seed. The columns below are percentages. Changes are in points and use unrounded scores. The SD describes five paired training differences. The intervals describe recording composition with fixed models.
 
-| Hospital | F1 change (points) | AUROC change (points) | AP change (points) |
-|---|---:|---:|---:|
-| Xi’an | +1.53 | −0.29 | −0.04 |
-| Qilu | −2.79 | −0.58 | +0.30 |
-| Tiantan | +0.07 | −0.32 | +0.32 |
-| Chifeng | +1.81 | −0.81 | −0.30 |
+| Model | F1 original | F1 rounded | F1 change ± SD | Central 95% recording interval | AUROC original | AUROC rounded |
+|---|---:|---:|---:|---:|---:|---:|
+| EfficientNetV2-S | 33.62 | 33.35 | −0.27 ± 1.56 | [−1.67, 0.88] | 90.67 | 90.07 |
+| DenseNet-121 | 28.94 | 30.64 | +1.71 ± 1.05 | [−1.00, 3.15] | 86.13 | 86.34 |
+| CBraMod | 17.02 | 18.13 | +1.11 ± 1.16 | [0.29, 1.82] | 79.32 | 80.39 |
+| BrainPro | 13.96 | 14.34 | +0.37 ± 1.42 | [−0.20, 1.05] | 79.75 | 80.05 |
 
-For EfficientNetV2-S the selected checkpoint moved from epoch 15 to 25 and the cutoff from 0.75 to 0.70. Rounding changed mean F1 from 36.87% to 36.78%, AUROC from 90.61% to 89.50% and AP from 29.75% to 27.60%.
+[![Figure 12. CNN minus CBraMod F1 across four hospitals and the four-site mean at two training precisions.](paper/precision_sites.png)](paper/precision_sites.pdf)
 
-| Hospital | F1 change (points) | AUROC change (points) | AP change (points) |
-|---|---:|---:|---:|
-| Xi’an | +0.89 | +3.28 | +1.58 |
-| Qilu | +0.21 | −1.27 | −4.98 |
-| Tiantan | −2.33 | −1.08 | −7.92 |
-| Chifeng | +0.86 | −5.40 | +2.69 |
+After rounding, EfficientNetV2-S led CBraMod by 15.22 F1 points [9.29, 22.14] and DenseNet-121 led by 12.51 [7.46, 19.38]. The ordering held for 20/20 and 19/20 hospital–seed pairs, respectively. At Chifeng both recording intervals crossed zero. These are repeated evaluations on four cohorts. Shared patients remain possible.
 
-On this seed, the external F1 advantage of EfficientNetV2-S over CBraMod fell from 16.68 points to 16.43 under common preprocessing. The advantage persists after removing the observed precision cue. The site-specific differences in AUROC and AP limit any stronger claim. These exploratory measurements cannot rule out precision sensitivity in other models, seeds or preprocessing pipelines.
+The original 39-model comparison favored DenseNet-121 over EfficientNetV2-S by 3.89 F1 points. With the shared input pipeline, EfficientNetV2-S led by 4.68 points before rounding and 2.71 after. The change in ordering predates rounding. Representation, batch normalization for DenseNet-121 and the validation split also differ from the original study.
+
+### What changed when the training data were rounded?
+
+We cross-applied the two validation-selected cutoffs to each pair of trained scoring functions. The comparison averages both orders of swapping the scores and the cutoff within every hospital and seed. For DenseNet-121, the score term is −0.11 points and the cutoff term +1.81. The corresponding values for CBraMod are +0.98 and +0.13. Replacing the scoring function also changes calibration. This arithmetic decomposition cannot isolate a causal mechanism.
+
+We resampled entire recording directories 10,000 times within each hospital using the same draws across all fits, seeds and cutoffs. The four-site mean uses equal hospital weights in every draw. Dropping one of the 225 directories at a time never reduced the two rounded CNN leads below 12.88 and 10.41 points, respectively, to two decimal places. These exploratory intervals condition on the fitted checkpoints. They omit uncertainty about new hospitals, unidentified patients and repeated model selection.
+
+[Crossed cutoff counts](results/transfer/precision_cutoffs.csv) · [Intervals and deletion checks](results/transfer/precision_recordings.csv) · [Tables 13–16](paper/main.pdf#page=20)
+
+## Learning-rate screen
+
+[![Figure 13. All twelve validation curves on seed 0, with the selected-rate peak for each model.](paper/refit_learning.png)](paper/refit_learning.pdf)
+
+The selected rates were 0.001 for image models and 0.0001 for EEG encoders. On that trajectory, CBraMod's validation AP reached 48.37% at epoch 60 between checks of 31.08% and 34.38%. Two BrainPro searches at the other rates hit epoch 90 without meeting the stopping rule. A larger search can select a short-lived peak. Only the four held-out training seeds enter the paired external budget comparisons. The development seed never counts toward confirmation. A missing comparison has no estimate.
 
 ## Common evaluation
 
@@ -48,7 +57,7 @@ The reference uses identical 19 × 800 numerical inputs in stored channel order.
 | shuffle | All four | One random permutation of 19 leads per seed, generated by NumPy default_rng(20270114 + seed). Use the same order across epochs, models and hospitals. Reindex BrainPro electrode and region identities accordingly |
 | regional | All four | Use a fixed regional permutation for training and evaluation. Carry BrainPro channel and region indices with the corresponding leads |
 
-There are 22 configurations per seed. The 40 fits crossing four models, two precisions and five seeds take priority. The remaining 70 change one factor at a time. Use Trial.prepare_raw for a batch of raw EEG19 arrays cropped or zero-padded to 2,000 samples in stored order, followed by Trial.transform on the float32 tensor. The common adapter uses the fourth-order Butterworth bandpass and 50 Hz notch with Q = 30 from the [CBraMod input code](tools/public_replay.py), applied in both directions. The plain control omits both filters. Contrasts against the matched model estimate the effect of one change under this specific reference. These fits do not estimate all interactions.
+There are 22 configurations per seed. The precision study uses 40 fits and the other single-factor comparisons use 70. Use Trial.prepare_raw for a batch of raw EEG19 arrays cropped or zero-padded to 2,000 samples in stored order, followed by Trial.transform on the float32 tensor. The common adapter uses the fourth-order Butterworth bandpass and 50 Hz notch with Q = 30 from the [CBraMod input code](tools/public_replay.py), applied in both directions. The plain control omits both filters. Contrasts against the matched model estimate the effect of one change under this specific reference. These fits do not estimate all interactions.
 
 ## Group B. Learning rates and stopping
 
@@ -61,6 +70,6 @@ Retain each model's original representation and initialization. Image backbones 
 
 For each family fit all three rates with seed 0 for both models. Maximize the mean of the two best source AP values at each rate, breaking ties toward the smaller rate. Confirm both the selected and original rates on seeds 1, 2, 3 and 42. Reuse a single fit if the two rates coincide. Interpret seed 0 as development and report the other seeds separately. The untuned reference at the same extended budget separates the learning-rate contrast from additional updates.
 
-For each confirmation trajectory compare the best checkpoint within the first 30 epochs against the best within the entire run. Select both on the same restricted validation sample and fix their F1 thresholds independently. If both searches select the same epoch, their external scores coincide. The screen uses 12 fits followed by 16 to 32 confirmation fits, depending on whether selected rates coincide with the base rate.
+For each confirmation trajectory compare the best checkpoint within the first 30 epochs against the best within the entire run. Select both on the same restricted validation sample and fix their F1 thresholds independently. If both searches select the same epoch, their external scores coincide. Both selected rates differ from the base rate, giving 12 screening fits and 32 confirmation fits.
 
 A schedule runs for at least 40 epochs. Check every five epochs for an AP increase greater than 0.001 over the last qualifying best. Stop after 20 epochs without such improvement, or at epoch 90. Mark a run hitting the budget without meeting the plateau rule as capped. A plateau of development AP is a stopping criterion and cannot establish global convergence.

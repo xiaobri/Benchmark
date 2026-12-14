@@ -108,3 +108,17 @@ The seven paired comparisons include DenseNet-121 against EfficientNetV2-S and R
 - [External scores](refit_transfer.csv) use one row per hospital, with the selected source threshold and epoch. Each evaluated checkpoint covers the four primary external samples. The search field is full or first30, where the latter restricts checkpoint search to the first six checks of a confirmation run. Metrics are fractions.
 - [Paired effects](refit_pairs.csv) are percentage points. First and second follow the order of the contrast. Delta is first minus second. Each prediction metric first averages the four hospitals equally within a seed. The SD is the sample SD of these paired differences. A one-seed report has no SD. The one-seed precision check is part of the five-seed analysis and is never added as an extra seed. Only complete blocks enter a comparison. A missing comparison has no estimate.
 - [Protocol](../../FOLLOWUP.md) defines all contrasts. Run the [verifier](../../tools/refits.py) to recompute source selections, family rates, four-site averaging, paired differences and the manuscript tables. On the private host we separately recompute the selected validation and external metrics from individual scores before exporting aggregates.
+
+### Paired rounding diagnostics
+
+[precision_cutoffs.csv](precision_cutoffs.csv) has 80 rows, one per hospital, model and seed. The two off-diagonal operating points store TP and FP for original-precision scores with the rounded fit's cutoff and conversely. The two on-diagonal points come from [refit_transfer.csv](refit_transfer.csv). Reconstruct F1 as twice TP divided by the sum of actual positives, TP and FP. Both cutoffs use Xiehe validation only.
+
+[precision_recordings.csv](precision_recordings.csv) has 105 rows. The 21 contrasts at each hospital and the four-site mean include the total change after rounding, the score and cutoff terms for each of four models, and three model comparisons at both precisions plus the corresponding changes in gap. Positive gaps favor the model in the model column. Fields report percentage points. The central 95% interval uses paired recording resampling. Deletion limits are the extreme values after removing one directory at a time. Use the ordering and resampling scheme above, assigning directory ordinals by first occurrence among retained rows at each hospital.
+
+Run the public check with `python3 tools/precision_audit.py`. It reconstructs all 320 operating points and checks every point estimate against the published summaries. Recomputing intervals requires the private ordering and scores. On an authorized host, use the following files in retained manifest order.
+
+- `LABELS/SITE/y.npy` contains the binary targets.
+- `GROUPS/SITE.npy` contains contiguous site-specific integer directory ordinals beginning at zero.
+- `RUNS/TRIAL/SITE.npy` contains the aligned probabilities from the selected checkpoint. TRIAL is the key produced by [Trial](../../tools/controlled_training.py) for each original-precision or rounded fit.
+
+Run `python3 tools/precision_audit.py --private LABELS GROUPS RUNS --output PRIVATE_CHECK` locally. The script verifies each fit's F1 counts, AUROC and AP and exports aggregate summaries only. The [figure generator](../../tools/precision_figure.py) reads those summaries. The [learning curves](../../tools/learning_figure.py) use all validation checks from the 12 seed-zero rate screens.

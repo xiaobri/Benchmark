@@ -15,7 +15,7 @@ We cast to float32 directly or after rounding to float16, then apply the 0.1--75
 We vary one factor from the rounded arm. CNNs can start from random weights. Omitting bandpass and notch retains resampling with anti-aliasing. The lead-order controls use a random permutation per seed shared across models, epochs and sites, or the historical regional order. BrainPro's lead and region indices follow the electrodes.
 
 \subsection{Does the 30-epoch budget truncate learning?}
-We restore the original adapters and scales. Seed 0 screens three rates per family. After 40 epochs we stop if 20 epochs pass without an AP gain exceeding 0.001 over the last qualifying best, or cap at 90. A validation plateau does not establish global convergence.
+We restore the original adapters and scales. Seed 0 screens three rates per family. From epoch 40 we stop if 20 epochs pass without an AP gain exceeding 0.001 over the last qualifying best, or cap at 90. A validation plateau does not establish global convergence.
 
 \begin{table}[ht]
 \centering
@@ -24,6 +24,19 @@ We restore the original adapters and scales. Seed 0 screens three rates per fami
 \durationtable
 \end{table}
 
-We maximize mean best AP within each family, favoring smaller rates in ties. Seeds 1, 2, 3 and 42 test selected and base rates. Each fit retains the best checkpoint by epoch 30 and the full-run best, with separate source cutoffs.
+We maximize mean best AP within each family, favoring smaller rates in ties. Seeds 1, 2, 3 and 42 test selected and base rates. Both budgets retain their own source cutoffs.
+
+\input{precision_analysis}
+\clearpage
+\subsection{What does a longer search select?}\label{app:longer}
+
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\linewidth]{refit_learning.pdf}
+\captionof{figure}{\textbf{Validation trajectories on seed 0.} Lines connect the observed AP values at five-epoch checks. Dots mark the best checkpoint at the rate selected for each family. Shading shows the original search budget. Both BrainPro runs reaching epoch 90 hit the cap without satisfying the plateau criterion.}
+\label{fig:lr_screen}
+\end{minipage}
+
+At $10^{-4}$, CBraMod reached 48.37\% AP at epoch 60, between 31.08\% at epoch 55 and 34.38\% at epoch 65. Selecting a later peak can increase validation AP even without a sustained improvement. Each confirmation fit compares the best AP checkpoint by epoch 30 with the full-search best. Identical selections give zero change. We require all four paired seeds.
 
 \pairedtable

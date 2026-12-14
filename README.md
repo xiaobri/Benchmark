@@ -6,7 +6,7 @@ We compare **39 configurations across five hospitals**. Each configuration has f
 
 **Scope of the evidence.** Our audit found that all 188,138 float32 training windows carry positive labels. Every held-out file uses float16. The physical unit, clinical event definition, patient-level separation, ethics coverage and access terms for the five hospital exports are unverified. The [datasheet](DATASHEET.md) documents the available evidence and limitations. Only aggregate results are released.
 
-**Controlled refits.** [Table 13 and Table 14](paper/main.pdf#page=20) report completed four-hospital transfers and source validation trajectories on a restricted split. At learning rate 0.0001, CBraMod's best development AP rose from 33.23% by epoch 30 to 48.37% at epoch 60 on seed 0. This comparison measures a change in the checkpoint search on the same trajectory. The [paired estimates](results/transfer/refit_pairs.csv) separate training precision, preprocessing, initialization, lead order and training budget as complete comparisons become available. [Methods and inclusion rules](FOLLOWUP.md)
+**Matched-input retraining.** We completed 40 paired fits across four models and five seeds. Rounding every training signal to float16 before filtering reduced the four-site F1 gap between EfficientNetV2-S and CBraMod from 16.60 to 15.22 points. Their ordering persisted in all 20 hospital–seed comparisons. The four cohorts recur across seeds. [Results and limitations](FOLLOWUP.md) · [Recording intervals](results/transfer/precision_recordings.csv)
 
 ## Which rankings depend on alignment across leads?
 
@@ -84,6 +84,11 @@ Figures 5 and 6 adapt the paired comparisons in [EEG-FM-Bench](https://github.co
 
 ## Four-model retraining
 
+[![Figure 12. F1 differences from CBraMod by site and precision. The four-site gaps favor both CNNs, but the intervals at Chifeng cross zero.](paper/precision_sites.png)](paper/precision_sites.pdf)
+
+**Does the selected cutoff explain the F1 change?** We applied each of the two Xiehe cutoffs to both sets of predictions. For DenseNet-121, changing the cutoff accounts for +1.81 points and changing the scores for −0.11 of a +1.71 point total. CBraMod gains +0.98 points from score changes and +0.13 from the cutoff. Components and totals are rounded separately. [Table 15 and methods](paper/main.pdf#page=21) · [Reproduce the comparison](tools/precision_audit.py)
+
+
 The two [controlled comparisons](FOLLOWUP.md) use only DenseNet-121, EfficientNetV2-S, CBraMod and BrainPro. The 39-model tables keep the historical selections. For all refits, [validation exclusions](results/transfer/source_exclusions.json) leave 161,206 windows and zero shared recording codes. Different codes may represent one person. The [signal search](results/transfer/code_overlap.json) found no matching waveform under the 37 codes shared with vEpiSet. This cannot supply the five hospitals’ clinical endpoint or establish their ethics coverage.
 
 - [Development AP and stopping history](results/transfer/refit_curves.csv) include complete training runs.
@@ -95,7 +100,7 @@ The two [controlled comparisons](FOLLOWUP.md) use only DenseNet-121, EfficientNe
 
 Run these commands from the repository root with Python 3.10. The first three checks use the standard library. NumPy and Matplotlib are needed for the tests and plots.
 
-The published PDFs embed their fonts. To regenerate the figures, install Liberation Sans for Figure 1 and [Times New Roman](https://learn.microsoft.com/en-us/typography/font-list/times-new-roman) for Figures 2–13, both in regular and bold. You can also point `TNR_FONT_DIR` to a directory containing the two Times New Roman font files.
+The published PDFs embed their fonts. To regenerate the figures, install Liberation Sans for Figure 1 and [Times New Roman](https://learn.microsoft.com/en-us/typography/font-list/times-new-roman) for Figures 2–15, both in regular and bold. You can also point `TNR_FONT_DIR` to a directory containing the two Times New Roman font files.
 
 ```bash
 python3 tools/transfer.py
@@ -108,6 +113,9 @@ python3 tools/analyze.py --write
 python3 tools/gaps.py --write
 python3 tools/refits.py --write
 python3 tools/transfer_figures.py
+python3 tools/precision_audit.py --write
+python3 tools/precision_figure.py
+python3 tools/learning_figure.py
 ```
 
 The PDF check verifies the 20 endpoint differences in Figure 1, the embedded figure fonts, both main tables, the Chifeng sensitivity analysis and the diagnostic, audit and retraining tables. Install Tectonic and Poppler's `pdftotext` and `pdffonts`, then run

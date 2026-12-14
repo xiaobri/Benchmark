@@ -15,6 +15,7 @@
 \definecolor{sdink}{HTML}{455B70}
 \newcommand{\spread}[1]{\hspace{.7pt}{\color{sdink}\fontsize{7.4}{9}\selectfont\(\pm\)\hspace{.5pt}#1}}
 \input{refit_rows}
+\input{cutoff_rows}
 \begin{document}
 \twocolumn[
 \icmltitle{Disrupting Cross-Channel Timing Can Reverse EEG Model Rankings}
@@ -194,17 +195,19 @@ REVE uses different normalization for its two readouts. We retain both rows and 
 Five seeds reuse the same evaluation windows. One recording directory contributes 240 of 504 positives at Xi'an and another contributes 184 of 336 at Chifeng. We resample directories within each hospital 10,000 times, keeping windows, seeds and models paired \citep{field2007}. Intervals below are the central 95\% of those draws conditional on the fitted models and sites. These exploratory contrasts were chosen after inspecting the rankings (Appendix~\ref{app:audit}).
 
 \paragraph{Training seeds versus recordings.}
-DenseNet-121 beats EfficientNetV2-S on four-site F1 in every seed. Its 3.89-point advantage has a paired interval of $[0.61,7.27]$ (Figure~\ref{fig:intervals}). Against the runner-up ResNet-50, the advantage is 2.18 points with an interval of $[-1.96,5.29]$. CBraMod beats BrainPro in all five seeds, yet the interval for their 4.01-point gap also includes zero ($[-0.08,6.19]$). Repeated training cannot settle comparisons sensitive to recording composition.
+In the original protocol, DenseNet-121 beats EfficientNetV2-S on four-site F1 in every seed. Its 3.89-point advantage has a paired interval of $[0.61,7.27]$ (Figure~\ref{fig:intervals}). Against the runner-up ResNet-50, the advantage is 2.18 points with an interval of $[-1.96,5.29]$. CBraMod beats BrainPro in all five seeds, yet the interval for their 4.01-point gap also includes zero ($[-0.08,6.19]$). Repeated training cannot settle comparisons sensitive to recording composition.
 
 \paragraph{Ranking under resampling.}
 DenseNet-121 ranks first in 89.25\% of four-site draws, followed by ResNet-50 (10.66\%) and EfficientNetV2-S (0.09\%). On Xi'an alone, DenseNet-121 leads in 49.94\%. These frequencies depend on the observed recording pool.
 
 \section{Limitations and Conclusion}
-The training precision differs sharply by label. All 188,138 float32 training inputs are positive. All held-out arrays are float16. Quantization may provide a shortcut, even after casting to float32. Our main comparisons combine initialization, preprocessing, architecture and optimization. Neither the timing perturbation nor a shared training budget isolates a physiological or architectural cause.
+The training precision differs sharply by label. All 188,138 float32 training inputs are positive. All held-out arrays are float16. Our main comparisons combine initialization, preprocessing, architecture and optimization. Neither the timing perturbation nor a shared training budget isolates a physiological or architectural cause.
 
-\refitcontrols{}
+\begingroup\clubpenalty=10000
+\refitcontrols{}\par
+\endgroup
 
-Source validation preserves the shortlist and misses the external winner. The timing result depends on the comparator, hospital and training seed.
+Independent lead shifts reverse one pair's mean ranking at four hospitals. For other pairs the size and direction of the gap vary across hospitals and seeds.
 
 \section*{Impact Statement}
 The supplied labels cannot support clinical event counts. The evidence does not establish patient separation or ethics coverage for secondary use. We provide analysis code and aggregate results. We withhold clinical recordings, identifiers and individual predictions.

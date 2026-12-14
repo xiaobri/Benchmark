@@ -4,7 +4,7 @@ from __future__ import annotations
 from statistics import mean
 from typing import TYPE_CHECKING
 
-from controlled_training import EEG, IMAGE, SEEDS, Trial
+from controlled_training import BASE_LR, EEG, IMAGE, SEEDS, Trial
 from transfer import SITES, check
 
 if TYPE_CHECKING:
@@ -20,121 +20,59 @@ def define(name: str, contents: str) -> str:
 
 
 def report_text(data: Refits, pairs: dict) -> str:
-    t = Trial("cbramod", "schedule", 0, .0001)
-    check(t in data.history, "missing duration comparison")
-    low, high = data.best(t, "first30")["ap"]*100, data.best(t)["ap"]*100
-    ep = data.best(t)["epoch"]
-    abstract = (rf"With one training seed, CBraMod's best validation AP rose from "
-                rf"{low:.2f}\% by epoch 30 to {high:.2f}\% at epoch {ep}.")
-    main = (rf"At a learning rate of $10^{{-4}}$, CBraMod's best development AP rose from "
-            rf"{low:.2f}\% by epoch 30 to {high:.2f}\% at epoch {ep} on seed 0. "
-            r"This within-run comparison uses the restricted development split "
-            r"(Appendix~\ref{app:refits}).")
-    complete = [pairs.get((m, "rounded_minus_original", 5, "f1")) for m in NAMES]
-    first_seed = [(label,pairs[m,"rounded_minus_original",1,"f1"]["delta"])
-                  for m,label in NAMES.items() if (m,"rounded_minus_original",1,"f1") in pairs]
-    if first_seed and not all(complete):
-        if len(first_seed)==1:
-            name, value = first_seed[0]
-            outcome = rf"{name}'s four-site F1 by \({value:+.2f}\) points"
-        else:
-            effects = [v for _,v in first_seed]
-            outcome = (rf"external F1 by \({min(effects):+.2f}\) to \({max(effects):+.2f}\) "
-                       rf"points across {len(first_seed)} models")
-        abstract = (rf"On one paired seed, rounding to float16 before filtering changed {outcome}. "
-                    rf"In a separate run, extending CBraMod training beyond epoch 30 raised its "
-                    rf"best validation AP from {low:.2f}\% to {high:.2f}\%.")
-        main = (rf"On the restricted split at $10^{{-4}}$, CBraMod improved from "
-                rf"{low:.2f}\% best AP by epoch 30 to {high:.2f}\% at epoch {ep}. "
-                rf"Under a common adapter, float16 rounding changed {outcome}. "
-                r"Both checks use seed 0 (Appendix~\ref{app:refits}).")
-        if len(first_seed)==1 and first_seed[0][0]=="CBraMod":
-            delta = pairs["cbramod","rounded_minus_original",1,"auroc"]["delta"]
-            main = (rf"With seed 0 at $10^{{-4}}$, CBraMod's best validation AP rose from "
-                    rf"{low:.2f}\% by epoch 30 to {high:.2f}\% at epoch {ep}. In separate "
-                    rf"paired fits, rounding to float16 changed its external F1 by "
-                    rf"\({value:+.2f}\) and AUROC by \({delta:+.2f}\) points "
-                    r"(Appendix~\ref{app:refits}).")
-        if [name for name, _ in first_seed]==["EfficientNetV2-S","CBraMod"]:
-            _, e = first_seed[0]
-            _, c = first_seed[1]
-            auc = [pairs[m,"rounded_minus_original",1,"auroc"]["delta"]
-                   for m in ("efficientnet_v2_s","cbramod")]
-            abstract = (rf"On one paired seed, rounding to float16 before filtering changed "
-                        rf"external F1 by \({e:+.2f}\) points for EfficientNetV2-S and "
-                        rf"\({c:+.2f}\) for CBraMod. Their AUROC changes were "
-                        rf"\({auc[0]:+.2f}\) and \({auc[1]:+.2f}\) points.")
-            main = (rf"At $10^{{-4}}$ on the restricted split, CBraMod's best AP rose from "
-                    rf"{low:.2f}\% by epoch 30 to {high:.2f}\% at epoch {ep}. In separate "
-                    r"precision controls, the two models retained their F1 ordering after "
-                    r"rounding. Both comparisons use seed 0 (Appendix~\ref{app:refits}).")
-    if all(complete):
-        values = [v["delta"] for v in complete]
-        abstract = (rf"Rounding the training inputs to float16 before filtering changed external "
-                    rf"F1 by \({min(values):+.2f}\) to \({max(values):+.2f}\) points across four models.")
-        main = (rf"With a common adapter, rounding training inputs to float16 changed external "
-                rf"F1 by \({min(values):+.2f}\) to \({max(values):+.2f}\) points across the four "
-                r"models (five paired seeds, Appendix~\ref{app:refits}).")
-        durations = [pairs.get((m, "longer_base", 4, "f1")) for m in NAMES]
-        if all(durations):
-            vals = [x["delta"] for x in durations]
-            abstract += (rf" Extending training changed F1 by \({min(vals):+.2f}\) to "
-                         rf"\({max(vals):+.2f}\) points on four confirmation seeds.")
-            main += (rf" Extending training at the base rate changed F1 by "
-                     rf"\({min(vals):+.2f}\) to \({max(vals):+.2f}\) points on four confirmation seeds.")
-    details = []
-    if ("cbramod","rounded_minus_original",1,"f1") in pairs:
-        seeds = SEEDS if ("cbramod","rounded_minus_original",5,"f1") in pairs else (0,)
-        def score(arm: str, h: str, s: int) -> float:
-            return float(data.sites[Trial("cbramod",arm,s),"full"][h]["f1"])
-        changes = [100*mean(score("matched",h,s)-score("precision",h,s) for s in seeds)
-                   for h in SITES]
-        tag = "over five seeds" if len(seeds)==5 else "on seed 0"
-        details.append(rf"For CBraMod {tag}, rounding before filtering changed F1 by "
-                       + ", ".join(rf"\({v:+.2f}\)" for v in changes[:3])
-                       + rf" and \({changes[3]:+.2f}\) points at Xi'an, Qilu, Tiantan and "
-                       r"Chifeng, respectively. The mean alone cannot establish equivalence.")
-        if len(seeds)==1:
-            a, b = [Trial("cbramod",k,0) for k in ("matched","precision")]
-            new, old = data.best(a), data.best(b)
-            if new["epoch"]==old["epoch"] and new["threshold"]!=old["threshold"]:
-                details.append(f"Both fits selected epoch {new['epoch']}. Rounding shifted the "
-                               f"source cutoff from {old['threshold']:.2f} to {new['threshold']:.2f}, "
-                               "so the F1 differences also reflect threshold selection.")
-            auc = [100*(float(data.sites[a,"full"][h]["auroc"]) -
-                        float(data.sites[b,"full"][h]["auroc"])) for h in SITES]
-            if max(auc)<0:
-                details.append(rf"AUROC fell by {abs(max(auc)):.2f} to {abs(min(auc)):.2f} "
-                               "points across the four hospitals.")
+    """Keep the complete precision study separate from the other paired blocks."""
+    def values(contrast: str, n: int, models=tuple(NAMES)) -> list[float]:
+        block = [pairs.get((m, contrast, n, "f1")) for m in models]
+        return [r["delta"] for r in block] if all(block) else []
+
     key = "rounded_minus_original"
-    models = ("efficientnet_v2_s", "cbramod")
-    n = 5 if all((m,key,5,"f1") in pairs for m in models) else 1
-    if all((m,key,n,"f1") in pairs for m in models):
-        eff, cbra = [pairs[m,key,n,"f1"] for m in models]
-        label = "over five paired seeds" if n==5 else "on seed 0"
-        details.append(rf"Under common preprocessing {label}, the EfficientNetV2-S minus "
-                       rf"CBraMod F1 gap changed from \({eff['second']-cbra['second']:+.2f}\) "
-                       rf"to \({eff['first']-cbra['first']:+.2f}\) points after rounding. "
-                       rf"EfficientNetV2-S AP changed by \({pairs[models[0],key,n,'ap']['delta']:+.2f}\) points.")
-    for key, desc, models in (("scratch", "Random CNN initialization", list(NAMES)[:2]),
-                               ("plain", "Omitting the filters", list(NAMES)),
-                               ("shuffle", "Random lead order", list(NAMES))):
-        compared = [pairs.get((m, key+"_minus_matched", 5, "f1")) for m in models]
-        if all(compared):
-            changes = [r["delta"] for r in compared]
+    check(len(values(key, 5)) == 4, "precision study incomplete")
+    dense, eff, cbra, _ = [pairs[m,key,5,"f1"] for m in NAMES]
+    old_gap = eff["second"] - cbra["second"]
+    new_gap = eff["first"] - cbra["first"]
+    cnn_gap = eff["first"] - dense["first"]
+    wins = sum(float(data.sites[Trial("efficientnet_v2_s","matched",s),"full"][h]["f1"]) >
+               float(data.sites[Trial("cbramod","matched",s),"full"][h]["f1"])
+               for h in SITES for s in SEEDS)
+    abstract = (rf"In separate matched refits, rounding training signals to float16 before "
+                rf"filtering narrowed the EfficientNetV2-S lead over CBraMod from "
+                rf"{old_gap:.2f} to {new_gap:.2f} F1 points.")
+    main = (rf"In a separate study with common preprocessing and five paired seeds, "
+            rf"EfficientNetV2-S led CBraMod in {wins} of 20 hospital--seed comparisons after "
+            rf"rounding. Their mean F1 gap was {new_gap:.2f} points "
+            r"(Figure~\ref{fig:precision_sites}).")
+    changes = values("longer_base", 4)
+    if changes:
+        abstract += (rf" Extending training at the base rate changed F1 by "
+                     rf"\({min(changes):+.2f}\) to \({max(changes):+.2f}\) points "
+                     r"on four confirmation seeds.")
+        main += (rf" At the base rate, the longer checkpoint search changed external F1 by "
+                 rf"\({min(changes):+.2f}\) to \({max(changes):+.2f}\) points.")
+
+    details = [(rf"The CNN ranking also depends on the protocol. EfficientNetV2-S led "
+                rf"DenseNet-121 by {eff['second']-dense['second']:.2f} F1 points with original "
+                rf"precision and {cnn_gap:.2f} after rounding. Both orders reverse "
+                r"Table~\ref{tab:source}. The refits changed preprocessing and the validation "
+                r"split together, so we cannot separate their contributions.")]
+    for key, desc, models in (("scratch","Random CNN initialization",IMAGE),
+                              ("plain","Omitting the bandpass and notch",tuple(NAMES)),
+                              ("shuffle","Random lead order",tuple(NAMES)),
+                              ("regional","Regional lead order",tuple(NAMES))):
+        changes = values(key+"_minus_matched", 5, models)
+        if changes:
             details.append(rf"{desc} changed mean external F1 by \({min(changes):+.2f}\) "
-                           rf"to \({max(changes):+.2f}\) points across {len(models)} models.")
-    if all((m,"longer_base",4,"f1") in pairs for m in NAMES):
-        tuned = [pairs.get((m,"selected_minus_base",4,"f1")) for m in NAMES]
-        changes = [r["delta"] for r in tuned if r]
+                           rf"to \({max(changes):+.2f}\) points.")
+    models = [m for m in NAMES if data.selected.get(IMAGE if m in IMAGE else EEG)==BASE_LR]
+    tuned = [m for m in NAMES if m not in models]
+    if not tuned:
+        details.append("Both families selected the original learning rate.")
+    elif len(data.selected)==2:
+        changes = values("selected_minus_base",4,tuned)
         if changes:
             details.append(rf"With longer searches, changing to the family-selected rate shifted "
-                           rf"F1 by \({min(changes):+.2f}\) to \({max(changes):+.2f}\) points "
-                           rf"across the {len(changes)} models whose rates changed.")
-        else:
-            details.append("Both families selected the original learning rate.")
-    return (define("refitabstract", abstract) + define("refitmain", main)
-            + define("refitcontrols", " ".join(details)))
+                           rf"F1 by \({min(changes):+.2f}\) to \({max(changes):+.2f}\) points.")
+    return (define("refitabstract",abstract) + define("refitmain",main)
+            + define("refitcontrols"," ".join(details)))
 
 
 def tabular(header: str, spec: str, rows: list[str]) -> str:
@@ -211,13 +149,21 @@ def final_contrasts(data: Refits, pairs: dict) -> str:
         if fam in data.selected:
             rates.append(f"{data.selected[fam]:.5f}".rstrip("0")+" for "+label)
     rate_note = ("Selected rates were "+" and ".join(rates)+".") if rates else ""
-    return (r"\clearpage\subsection{Paired external effects}"+"\n"+
-            r"Entries show mean differences in points $\pm$ sample SD over paired seeds. "
-            r"Each seed averages four sites equally. Rounding uses original precision as "
-            r"its reference. Other input changes use the rounded model in stored order. "
-            r"Longer training compares the full search with the first 30 epochs of the same run. "
-            r"Rate comparisons use the extended searches. Identical rates share a fit. "
-            +rate_note+r"\par\medskip"+"\n"+table)
+    if len(rows) == 4:
+        return (r"\par\medskip\begin{minipage}{\linewidth}"+"\n"+
+                r"\captionof{table}{\textbf{Paired external effects.} Rounding minus original "
+                r"precision in points, mean $\pm$ sample SD over five paired seeds. All changes "
+                r"are calculated within seeds from unrounded four-site means. Only contrasts "
+                r"with the full seed set enter the table.}\label{tab:paired_refits}"+"\n"+
+                table+"\n"+r"\end{minipage}")
+    if len(rows) > 16:
+        table = table.replace(r"\small", r"\footnotesize\renewcommand{\arraystretch}{.95}")
+    return (r"\par\medskip\begin{minipage}{\linewidth}"+"\n"+
+            r"\captionof{table}{\textbf{Paired external effects.} Mean change in points "
+            r"$\pm$ SD over $n$ paired seeds with equal site weights. Rounding uses original "
+            r"precision as reference. Other input changes use the rounded fit in stored order. "
+            r"Rate contrasts compare extended searches. "+rate_note+
+            r"}\label{tab:paired_refits}"+"\n"+table+"\n"+r"\end{minipage}")
 
 
 def render(data: Refits) -> str:

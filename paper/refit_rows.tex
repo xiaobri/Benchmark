@@ -1,11 +1,11 @@
 \newcommand{\refitabstract}{%
-Rounding the training inputs to float16 before filtering changed external F1 by \(-0.27\) to \(+1.71\) points across four models.%
+In separate matched refits, rounding training signals to float16 before filtering narrowed the EfficientNetV2-S lead over CBraMod from 16.60 to 15.22 F1 points.%
 }
 \newcommand{\refitmain}{%
-With a common adapter, rounding training inputs to float16 changed external F1 by \(-0.27\) to \(+1.71\) points across the four models (five paired seeds, Appendix~\ref{app:refits}).%
+In a separate study with common preprocessing and five paired seeds, EfficientNetV2-S led CBraMod in 20 of 20 hospital--seed comparisons after rounding. Their mean F1 gap was 15.22 points (Figure~\ref{fig:precision_sites}).%
 }
 \newcommand{\refitcontrols}{%
-For CBraMod over five seeds, rounding before filtering changed F1 by \(+0.71\), \(+2.06\), \(+1.73\) and \(-0.04\) points at Xi'an, Qilu, Tiantan and Chifeng, respectively. The mean alone cannot establish equivalence. Under common preprocessing over five paired seeds, the EfficientNetV2-S minus CBraMod F1 gap changed from \(+16.60\) to \(+15.22\) points after rounding. EfficientNetV2-S AP changed by \(+0.31\) points.%
+The CNN ranking also depends on the protocol. EfficientNetV2-S led DenseNet-121 by 4.68 F1 points with original precision and 2.71 after rounding. Both orders reverse Table~\ref{tab:source}. The refits changed preprocessing and the validation split together, so we cannot separate their contributions.%
 }
 \newcommand{\roundedtable}{%
 \begingroup\small\centering
@@ -47,8 +47,8 @@ BrainPro & 0.0005 & 38.89 & 46.61 & 80 & 90 & Cap \\
 \end{tabular*}\par\endgroup%
 }
 \newcommand{\pairedtable}{%
-\clearpage\subsection{Paired external effects}
-Entries show mean differences in points $\pm$ sample SD over paired seeds. Each seed averages four sites equally. Rounding uses original precision as its reference. Other input changes use the rounded model in stored order. Longer training compares the full search with the first 30 epochs of the same run. Rate comparisons use the extended searches. Identical rates share a fit. Selected rates were 0.001 for image models and 0.0001 for EEG encoders.\par\medskip
+\par\medskip\begin{minipage}{\linewidth}
+\captionof{table}{\textbf{Paired external effects.} Rounding minus original precision in points, mean $\pm$ sample SD over five paired seeds. All changes are calculated within seeds from unrounded four-site means. Only contrasts with the full seed set enter the table.}\label{tab:paired_refits}
 \begingroup\small\centering
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
 \toprule
@@ -59,5 +59,6 @@ EfficientNetV2-S & Rounded vs. original & 5 & \(-0.27\pm1.56\) & \(-0.60\pm1.53\
 CBraMod & Rounded vs. original & 5 & \(+1.11\pm1.16\) & \(+1.07\pm1.44\) & \(+1.29\pm1.40\) \\
 BrainPro & Rounded vs. original & 5 & \(+0.37\pm1.42\) & \(+0.31\pm1.35\) & \(+0.23\pm0.99\) \\
 \bottomrule
-\end{tabular*}\par\endgroup%
+\end{tabular*}\par\endgroup
+\end{minipage}%
 }

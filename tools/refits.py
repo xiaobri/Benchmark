@@ -71,6 +71,11 @@ class Refits:
             check(set(group) == set(SITES), "incomplete site set")
             if t.arm == "schedule" and t.seed:
                 check(all((t, v) in cells for v in ("first30", "full")), "missing budget pair")
+                if version == "first30" and self.best(t, version) == self.best(t):
+                    for h, score in group.items():
+                        for key in ("tp", "fp", "fn", "tn", *METRICS):
+                            check(score[key] == cells[t, "full"][h][key],
+                                  "one checkpoint has conflicting evaluation scores")
             self.means[t, version] = {k:100*mean(float(r[k]) for r in group.values()) for k in METRICS}
 
     def best(self, t: Trial, version: str = "full") -> dict:
@@ -142,7 +147,9 @@ def main() -> None:
             path.write_text(contents)
         else:
             check(path.read_text()==contents, path.name)
-    print("Verified",len(data.history),"completed fits and",len(data.means),"four-site evaluations.")
+    evaluated = sum(version=="full" for _, version in data.means)
+    print(f"Verified {len(data.history)} fits, {evaluated} four-site evaluations "
+          f"and {len(data.means)-evaluated} first-30 comparisons.")
 
 
 if __name__=="__main__":

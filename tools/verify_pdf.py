@@ -202,6 +202,65 @@ def verify_refits(pages: list[str]) -> None:
     print(f"Verified {len(rows)} precision rows and {len(actual)} learning-rate rows in the PDF.")
 
 
+def verify_precision_pages(pages: list[str]) -> None:
+    """Independently check the rendered precision estimates, learning peaks and SDs."""
+    a, b = (p.replace("−", "-") for p in pages[20:22])
+    check("Figure 12." in a and "Table 15." in a and
+          "Figure 13." in b and "Table 16." in b, "precision pages")
+    names = {"DenseNet-121": "densenet121", "EfficientNetV2-S": "efficientnet_v2_s",
+             "CBraMod": "cbramod", "BrainPro": "brainpro"}
+    intervals = {(r["site"], r["model"], r["comparator"], r["effect"]): r
+                 for r in read("precision_recordings")}
+    expected = [f"{float(intervals[h,m,'cbramod',k]['estimate']):+.2f}"
+                for h in (*SITES, "macro4") for k in ("original", "rounded")
+                for m in ("efficientnet_v2_s", "densenet121")]
+    check(re.findall(r"[+-]\d+\.\d{2}", a.split("Figure 12.")[0])==expected,
+          "Figure 12 paired gaps")
+    body = a.split("Table 15.")[1].split("What moved")[0]
+    for label, model in names.items():
+        line = next(line for line in body.splitlines() if line.strip().startswith(label+" "))
+        values = [float(intervals["macro4", model, "", k][field])
+                  for k in ("scores", "cutoff", "total") for field in ("estimate", "p025", "p975")]
+        check(re.findall(r"-?\d+\.\d{2}", line)==[f"{x:.2f}" for x in values],
+              ("Table 15",label))
+    groups = defaultdict(list)
+    for r in read("refit_curves"):
+        if r["arm"]=="schedule" and int(r["seed"])==0:
+            groups[r["model"],float(r["lr"])].append(float(r["ap"])*100)
+    graph = b.split("Figure 13.")[0]
+    selected_peaks = []
+    for family in (("densenet121","efficientnet_v2_s"), ("cbramod","brainpro")):
+        rates = {lr for m,lr in groups if m in family}
+        best = max(rates, key=lambda lr:(mean(max(groups[m,lr]) for m in family), -lr))
+        selected_peaks.extend(f"{max(groups[m,best]):.2f}" for m in family)
+    check(sorted(re.findall(r"(?<!\d)\d{2}\.\d{2}\b", graph))==sorted(selected_peaks),
+          "Figure 13 validation peaks")
+    contrasts = {"Rounded vs. original":"rounded_minus_original",
+                 "Random vs. ImageNet":"scratch_minus_matched",
+                 "No bandpass or notch":"plain_minus_matched",
+                 "Random order":"shuffle_minus_matched",
+                 "Regional order":"regional_minus_matched",
+                 "Longer at base rate":"longer_base",
+                 "Longer at selected rate":"longer_selected",
+                 "Selected vs. base rate":"selected_minus_base"}
+    results = {(r["model"],r["contrast"],int(r["n"]),r["metric"]):r
+               for r in read("refit_pairs") if int(r["n"])>1}
+    count = 0
+    for line in b.split("Table 16.")[1].splitlines():
+        if line.count("±")!=3:
+            continue
+        prefix = " ".join(line.split()).split(" ± ")[0].split()
+        model, label, n = names[prefix[0]], " ".join(prefix[1:-2]), int(prefix[-2])
+        values = []
+        for metric in ("f1","auroc","ap"):
+            row = results.pop((model,contrasts[label],n,metric))
+            values.extend((f"{float(row['delta']):+.2f}", f"{float(row['paired_sd']):.2f}"))
+        check(re.findall(r"[+-]?\d+\.\d{2}",line)==values, ("Table 16",model,label))
+        count += 1
+    check(count and not results,"Table 16 coverage")
+    print(f"Verified 20 refit gaps, 4 selected AP peaks, 36 decomposition values and {count} paired rows.")
+
+
 def embedded_fonts(path: Path) -> set[str]:
     records = subprocess.check_output(["pdffonts", str(path)], text=True).splitlines()[2:]
     check(records and all(row.split()[-5] == "yes" for row in records), (path.name, "embedding"))
@@ -212,7 +271,8 @@ def verify_figure_fonts() -> None:
     paper = ROOT / "paper"
     linked = {m for path in paper.glob("*.tex")
               for m in re.findall(r"\\includegraphics(?:\[[^]]*\])?\{([^}]+\.pdf)\}", path.read_text())}
-    check(len(linked) == 13 and "overview.pdf" in linked, "figure inventory")
+    check(len(linked) == 15 and {"overview.pdf","refit_learning.pdf","precision_sites.pdf"} <= linked,
+          "figure inventory")
     roman = {"TimesNewRomanPSMT", "TimesNewRomanPS-BoldMT"}
     for name in sorted(linked - {"overview.pdf"}):
         check(embedded_fonts(paper / name) == roman, (name, "Times New Roman"))
@@ -229,8 +289,9 @@ def main() -> None:
     verify_figure_fonts()
     verify_followup(pages)
     verify_refits(pages)
+    verify_precision_pages(pages)
     print("Verified the signal inventory, workload budgets and public comparisons.")
-    print("Verified 20 Figure 1 differences and embedded Times New Roman in Figures 2–13.")
+    print("Verified 20 Figure 1 differences and embedded Times New Roman in Figures 2–15.")
     summary, details = expected()
     roster = {m["model"]: m for m in read("models")}
     families = list(dict.fromkeys(r["family"] for r in roster.values()))
