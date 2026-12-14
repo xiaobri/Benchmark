@@ -48,14 +48,18 @@ BrainPro & 0.0005 & 38.89 & 46.61 & 80 & 90 & Cap \\
 }
 \newcommand{\pairedtable}{%
 \par\medskip\begin{minipage}{\linewidth}
-\captionof{table}{\textbf{Paired external effects.} Rounding minus original precision in points, mean $\pm$ sample SD over five paired seeds. All changes are calculated within seeds from unrounded four-site means. Only contrasts with the full seed set enter the table.}\label{tab:paired_refits}
+\captionof{table}{\textbf{Paired external effects.} Mean change in points $\pm$ SD over $n$ paired seeds with equal site weights. Rounding uses original precision as reference. Other input changes use the rounded fit in stored order. Rate contrasts compare extended searches. Selected rates were 0.001 for image models and 0.0001 for EEG encoders.}\label{tab:paired_refits}
 \begingroup\small\centering
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
 \toprule
 Model & Contrast & $n$ & $\Delta$F1 & $\Delta$AUROC & $\Delta$AP \\
 \midrule
 DenseNet-121 & Rounded vs. original & 5 & \(+1.71\pm1.05\) & \(+0.20\pm1.89\) & \(-0.02\pm0.89\) \\
+DenseNet-121 & Longer at base rate & 4 & \(+0.78\pm0.91\) & \(+1.18\pm1.54\) & \(+1.26\pm1.47\) \\
+DenseNet-121 & Longer at selected rate & 4 & \(+1.03\pm2.07\) & \(+0.76\pm1.52\) & \(+0.84\pm1.67\) \\
+DenseNet-121 & Selected vs. base rate & 4 & \(-3.34\pm4.63\) & \(-1.38\pm2.90\) & \(-2.85\pm3.11\) \\
 EfficientNetV2-S & Rounded vs. original & 5 & \(-0.27\pm1.56\) & \(-0.60\pm1.53\) & \(+0.31\pm2.65\) \\
+EfficientNetV2-S & Longer at selected rate & 4 & \(+0.78\pm1.56\) & \(+0.47\pm0.94\) & \(+0.71\pm1.42\) \\
 CBraMod & Rounded vs. original & 5 & \(+1.11\pm1.16\) & \(+1.07\pm1.44\) & \(+1.29\pm1.40\) \\
 BrainPro & Rounded vs. original & 5 & \(+0.37\pm1.42\) & \(+0.31\pm1.35\) & \(+0.23\pm0.99\) \\
 \bottomrule
