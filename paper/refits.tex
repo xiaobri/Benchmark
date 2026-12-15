@@ -1,6 +1,6 @@
 \section{Separate training controls at Xiehe}\label{app:refits}
 
-These experiments address why two CNNs can outperform EEG encoders in one hospital protocol. They do not supply checkpoints for the public experiments or for the frozen public transfer analysis. We ran 154 controlled fits, separately from the 195 historical runs. We report only matched-input models for the four-hospital comparison below. The original-precision rows measure the effect of retaining a potential training shortcut.
+These experiments address why two CNNs can outperform EEG encoders in one hospital protocol. They do not supply checkpoints for the public experiments or for the frozen public transfer analysis. We ran 154 controlled fits, separately from the 195 historical runs. Tables~\ref{tab:source}B and~\ref{tab:transfer}B show the rounded common-input arm. The original-precision rows measure the effect of retaining a potential training shortcut.
 
 \paragraph{Selection.}
 The 731,610 Xiehe training rows include 190,413 positives. Each epoch samples 19,355 negatives and 645 positives without replacement. We use AdamW, weight decay 0.01, dropout 0.3, focal loss with $\alpha=0.85$ and $\gamma=2$ \citep{lin2017}, and batch size 128 (last batch 32). We use BF16 autocast, FP32 loss and FP32 evaluation every five epochs. On 161,206 restricted validation windows we maximize AP with ties going to the later checkpoint. We select the smallest threshold with the best validation F1 over the same grid as the public study. Each model transfers unchanged to Xi'an, Qilu, Tiantan and Chifeng. The 698,052 retained windows at these sites enter in full.
@@ -20,15 +20,17 @@ We vary one factor from the rounded arm. CNNs can start from random weights. Omi
 
 \begin{table}[h]
 \centering\small
-\caption{\textbf{Common inputs and precision at all four external hospitals.} Five-seed means in percent. These models were trained at Xiehe. We use the same 19 channels, filter, scale, order and float16 rounding for each model.}
-\label{tab:hospitalmatched}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\caption{\textbf{Why hospital estimates differ between panels.} Each panel fixes its own Xiehe-selected threshold during transfer. Both use the same retained windows at all four external sites.}
+\label{tab:hospitalprotocols}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
 \toprule
- & \multicolumn{2}{c}{Xi'an} & \multicolumn{2}{c}{Qilu} & \multicolumn{2}{c}{Tiantan} & \multicolumn{2}{c}{Chifeng}\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
-Model & F1 & AUROC & F1 & AUROC & F1 & AUROC & F1 & AUROC\\
+Design choice & Matched refits (B) & Original configurations (C)\\
 \midrule
-\matchedrows
+Configurations and seeds & $4 \times 5$ & $39 \times 5$\\
+Training input precision & Round all to float16 before filtering & Retain original float16 or float32\\
+Input representation & Common $19\times800$, joint RMS 0.2 & Model-specific (Appendix~\ref{app:inputs})\\
+Validation windows & 161,206 with 3,034 positives & 166,079 with 3,471 positives\\
+Validation schedule & Every five epochs, six checks & Every epoch, 30 checks\\
 \bottomrule
 \end{tabular*}
 \end{table}

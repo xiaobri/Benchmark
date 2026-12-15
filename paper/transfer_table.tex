@@ -1,21 +1,40 @@
 \input{transfer_rows}
 \begin{table*}[p]
 \centering
-\caption{\textbf{Transfer to each external hospital.} For the checkpoints in Table~\ref{tab:source}, entries give positive-class F1 and AUROC in percent (mean $\pm$ sample SD over five seeds). Thresholds stay fixed across hospitals. Bold scores mark the highest mean per column. Bold names mark each family's four-site F1 leader. Each row uses identical windows within a site.}
+\caption{\textbf{Sensitivity on public tasks and performance at each external hospital.} A compares the two CNNs with the two EEG encoders in Table~\ref{tab:source}A. B and C report F1 and AUROC in percent (mean $\pm$ sample SD over five seeds) on the same 698,052 windows. Xiehe thresholds stay fixed. The public timing estimates use only A.}
 \label{tab:transfer}
 \footnotesize
-\renewcommand{\arraystretch}{1.11}
-\setlength{\tabcolsep}{1.3pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr@{\hskip 6pt}rr@{\hskip 6pt}rr@{\hskip 6pt}rr@{}}
+\renewcommand{\arraystretch}{.97}
+\setlength{\tabcolsep}{1.1pt}
+\setlength{\aboverulesep}{1.4pt}
+\setlength{\belowrulesep}{1.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
 \toprule
+\panelheading{8}{A}{Public tasks \quad CNN minus EEG encoder AUROC in points}
+Cohort & Joint & Independent & Interaction & 95\% interval & Seeds & Draws & Reversals\\
+\midrule
+\effectrows
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+Interaction is the independent gap minus the joint gap. Intervals resample participants. Seeds and draws count negative interactions after averaging the other axis. A reversal takes a positive joint gap below zero in the same training seed.
+\end{minipage}
+\par\medskip
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr@{\hskip 6pt}rr@{\hskip 6pt}rr@{\hskip 6pt}rr@{}}
+\panelheading{9}{B}{Matched Xiehe refits \quad Common precision and filters, restricted validation set}
 &\multicolumn{2}{c}{\textbf{Xi'an}}&\multicolumn{2}{c}{\textbf{Qilu}}&\multicolumn{2}{c}{\textbf{Tiantan}}&\multicolumn{2}{c}{\textbf{Chifeng}}\\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
 Configuration & F1 & AUROC & F1 & AUROC & F1 & AUROC & F1 & AUROC \\
+\midrule
+\matchedrows
+\midrule
+\panelheading{9}{C}{Original Xiehe study \quad All 39 configurations, model-specific preprocessing, descriptive results}
 \transferrows
 \bottomrule
 \end{tabular*}
 \par\smallskip
 \begin{minipage}{\textwidth}\footnotesize
-* Local implementations. Small SDs can accompany thresholds that flag nearly all or almost no windows. Variability across training seeds and sensitivity to which recordings are included are separate quantities.
+Panel C retains the original label-correlated training precision. Families and configurations follow Table~\ref{tab:source}C. * marks a local implementation. Figures~\ref{fig:fullf} and~\ref{fig:fulla} show the individual seed distributions.
 \end{minipage}
 \end{table*}

@@ -1,21 +1,42 @@
 \input{source_rows}
 \begin{table*}[p]
 \centering
-\caption{\textbf{Source validation and four-hospital transfer.} Each entry gives the mean and sample SD in percentage points across seeds 0, 1, 2, 3 and 42. The original runs use all 166,079 Xiehe validation windows to select epochs by AP and fix thresholds. Appendix~\ref{app:refits} uses a restricted split. The external columns average the four hospitals equally within each seed. Bold scores mark column leaders. Bold names mark each family's best external F1. The last column shows the change in F1 rank across all 39 configurations.}
+\caption{\textbf{Public test performance and the full hospital comparison.} Mean $\pm$ sample SD over five seeds, in percent. A averages folds within each seed. B and C use Xiehe for selection and average four external sites equally. The 39 configurations in C used different input adapters and label-correlated training precision. Compare protocols separately.}
 \label{tab:source}
 \footnotesize
-\renewcommand{\arraystretch}{1.11}
-\setlength{\tabcolsep}{1pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrc@{}}
+\renewcommand{\arraystretch}{.87}
+\setlength{\tabcolsep}{1.3pt}
+\setlength{\aboverulesep}{1.0pt}
+\setlength{\belowrulesep}{1.3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrr@{\hskip 12pt}rrr@{}}
 \toprule
-& & \multicolumn{2}{c}{\textbf{Xiehe validation}} & \multicolumn{3}{c}{\textbf{Four-site mean}} & \\
-\cmidrule(lr){3-4}\cmidrule(l){5-7}
-Configuration & Reference & F1 & AUROC & F1 & AUROC & AP & Rank \\
+\panelheading{7}{A}{Public tasks \quad End-to-end training with shared preprocessing and participant splits}
+&\multicolumn{3}{c}{\textbf{vEpiSet-84}} & \multicolumn{3}{c}{\textbf{Kural}}\\
+\cmidrule(r){2-4}\cmidrule(l){5-7}
+Model & F1 & AUROC & AP & F1 & AUROC & AP\\
+\publicfirst
+\addlinespace[2pt]
+& \multicolumn{3}{c}{\textbf{CHB-MIT}} & \multicolumn{3}{c}{\textbf{vEpiSet-47 (screened)}}\\
+\cmidrule(r){2-4}\cmidrule(l){5-7}
+Model & F1 & AUROC & AP & F1 & AUROC & AP\\
+\publicsecond
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrr@{\hskip 10pt}rrr@{}}
+\panelheading{7}{B}{Matched Xiehe refits \quad Common precision and filters, restricted validation set}
+& & \multicolumn{2}{c}{\textbf{Xiehe validation}} & \multicolumn{3}{c}{\textbf{Four-site mean}}\\
+\cmidrule(r){3-4}\cmidrule(l){5-7}
+Configuration & Reference & F1 & AUROC & F1 & AUROC & AP\\
+\midrule
+\matchedsource
+\midrule
+\panelheading{7}{C}{Original Xiehe study \quad All 39 configurations, model-specific preprocessing, descriptive results}
 \sourcerows
 \bottomrule
 \end{tabular*}
 \par\smallskip
 \begin{minipage}{\textwidth}\footnotesize
-* Local implementations. References identify the original architectures. A frozen readout and a fine-tuned encoder count separately. All scores use our runs. We order each family by external F1. The external analysis removes redundant Xi'an copies and one Chifeng recording directory.
+AP denotes average precision. Panel B uses 161,206 validation windows and panel C uses 166,079. In C, * marks a local implementation. Fine-tuning and fitting a linear probe to a frozen encoder count separately. See Appendix~\ref{app:inputs} for the adapters.
 \end{minipage}
 \end{table*}

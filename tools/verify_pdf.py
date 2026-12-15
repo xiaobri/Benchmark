@@ -4,12 +4,12 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 import re
-from statistics import mean
+from statistics import mean, stdev
 import subprocess
 import unicodedata
 
 from direct_report import LABEL, MODELS, PANELS, tables, verify
-from transfer import FIVE, ROOT, SITES, check, read
+from transfer import FIVE, N_MODELS, ROOT, SITES, check, read
 
 
 def verify_followup(pages: list[str]) -> None:
@@ -57,7 +57,8 @@ def verify_refits(pages: list[str]) -> None:
 
 def verify_precision_pages(pages: list[str]) -> None:
     """Independently check the rendered precision estimates, learning peaks and SDs."""
-    a, b = (p.replace("−", "-") for p in pages[-2:])
+    a = next(p for p in pages if "Figure 5. External F1" in p)
+    b = next(p for p in pages if "Figure 6. Validation trajectories" in p)
     check("Figure 5." in a and "Table 13." in a and
           "Figure 6." in b and "Table 14." in b, "precision pages")
     names = {"DenseNet-121": "densenet121", "EfficientNetV2-S": "efficientnet_v2_s",
@@ -124,10 +125,59 @@ def verify_fonts() -> None:
     paper = ROOT / "paper"
     roman = {"TimesNewRomanPSMT", "TimesNewRomanPS-BoldMT"}
     figures = ("direct_overview", "direct_interactions", "direct_learning", "direct_sites",
-               "precision_sites", "refit_learning")
+               "precision_sites", "refit_learning", "all_f1", "all_auroc")
     for name in figures:
         check(embedded_fonts(paper / (name + ".pdf")) == roman, (name, "Times New Roman"))
     check(roman <= embedded_fonts(paper / "main.pdf"), "compiled figure fonts")
+
+
+def verify_full_panels(pages: list[str]) -> None:
+    """Rebuild every original mean and SD from seed records, independent of TeX."""
+    models = read("models")
+    families = list(dict.fromkeys(row["family"] for row in models))
+    validation = defaultdict(list)
+    for row in read("xiehe_epochs"):
+        validation[row["model"], int(row["seed"])].append(row)
+    check(len(validation) == N_MODELS * len(FIVE), "original run coverage")
+    best = {key: max(rows, key=lambda r: (float(r["ap"]), int(r["epoch"])))
+            for key, rows in validation.items()}
+    external = {(r["model"], int(r["seed"]), r["site"]): r
+                for r in read("external") if r["view"] == "record"}
+    check(len(external) == len(best) * len(SITES), "original hospital coverage")
+    expected = {}
+    for meta in models:
+        m = meta["model"]
+        dev = [[float(best[m, seed][k]) for seed in FIVE] for k in ("f1", "auroc")]
+        macro = [[mean(float(external[m, seed, site][k]) for site in SITES)
+                  for seed in FIVE] for k in ("f1", "auroc", "auprc")]
+        sites = [[float(external[m, seed, site][k]) for seed in FIVE]
+                 for site in SITES for k in ("f1", "auroc")]
+        expected[m] = (dev + macro, sites)
+
+    def sort_key(meta: dict) -> tuple:
+        return families.index(meta["family"]), -mean(expected[meta["model"]][0][2])
+
+    ordered = sorted(models, key=sort_key)
+    count = 0
+    for i, width in ((1, 5), (2, 8)):
+        page = next(p for p in pages if re.search(rf"^Table {i}\. ", p, re.M))
+        page = "\n".join(" ".join(t.split()) for t in page.splitlines())
+        match = re.search(r"^A Public tasks.*^B Matched Xiehe refits.*^C Original Xiehe study "
+                          r"All 39 configurations", page, re.M | re.S)
+        check(match is not None, ("missing or reordered panels", i))
+        body = page[match.end():]
+        check([t for t in body.splitlines() if t in families] == families, ("family order", i))
+        rows = [t for t in body.splitlines() if "±" in t]
+        check(len(rows) == N_MODELS, ("printed roster", i, len(rows)))
+        for meta, line in zip(ordered, rows):
+            check(line.startswith(meta["label"] + " ") and line.count("±") == width,
+                  ("label or SD count", i, meta["model"], line))
+            vals = expected[meta["model"]][i-1]
+            wanted = [f"{100*v:.2f}" for trial in vals for v in (mean(trial), stdev(trial))]
+            check(re.findall(r"\d+\.\d{2}", line) == wanted, (i, meta["model"]))
+            count += len(wanted)
+    check(count == 1014, "original means and SDs")
+    print(f"Verified all 39 original configurations in both tables and {count} means and SDs.")
 
 
 def verify_public(pages: list[str]) -> None:
@@ -140,22 +190,23 @@ def verify_public(pages: list[str]) -> None:
         check(cells == expected, (model, "Figure 1", cells, expected))
     text = "\n".join(pages)
     direct = tables(summary, estimates)
-    names = {1: "publicrows", 2: "effectrows", 3: "externalrows", 4: "componentrows",
-             6: "shiftrows", 7: "checkrows", 8: "rankrows", 9: "profilerows", 12: "matchedrows"}
+    names = {1: ("publicfirst", "publicsecond", "matchedsource"), 2: ("effectrows", "matchedrows"),
+             3: ("externalrows",), 4: ("componentrows",), 6: ("shiftrows",), 7: ("checkrows",),
+             8: ("rankrows",), 9: ("profilerows",)}
     captions = list(re.finditer(r"^\s*Table (\d+)\. ", text, re.M))
-    check([int(m[1]) for m in captions] == list(range(1, 15)), "table numbering")
-    check(re.findall(r"^\s*Figure (\d+)\. ", text, re.M) == list("123456"), "figure inventory")
-    check("End-to-end public evaluation" in text[captions[0].end():captions[1].start()],
-          "public results first")
+    check([int(m[1]) for m in captions] == list(range(1, 16)), "table numbering")
+    check(re.findall(r"^\s*Figure (\d+)\. ", text, re.M) == list("12345678"), "figure inventory")
     count = 0
-    for index, key in names.items():
+    for index, keys in names.items():
         body = text[captions[index-1].end():captions[index].start()]
+        if index in (1, 2):
+            body = re.split(r"^C\s+Original Xiehe study", body, flags=re.M)[0]
         lines = iter(" ".join(t.split()) for t in body.splitlines())
-        for row in direct[key]:
+        for key, row in ((k, r) for k in keys for r in direct[k]):
             if " & " not in row:
                 continue
             cells = row.split(" & ")
-            labels = cells[:2] if key in ("publicrows", "shiftrows", "profilerows", "checkrows") else cells[:1]
+            labels = cells[:2] if key in ("shiftrows", "profilerows", "checkrows") else cells[:1]
             prefix = " ".join(a for a in labels if a)
             pattern = r"[+-]?\d+\.\d{2}|\d/[45]"
             desired = re.findall(pattern, row)
@@ -163,7 +214,7 @@ def verify_public(pages: list[str]) -> None:
             actual = re.findall(pattern, line.split("]", 1)[0] if key == "componentrows" else line)
             check(desired == actual, (index, prefix, desired, actual))
             count += len(actual)
-    print(f"Verified 12 signed Figure 1 changes and {count} entries across nine tables.")
+    print(f"Verified 12 signed Figure 1 changes and {count} entries across eight tables.")
 
 
 def main() -> None:
@@ -174,12 +225,13 @@ def main() -> None:
     check(any("References" in p for p in pages[:9]), "body length")
     check(all(x not in text.lower() for x in ("??", "tbd", "before submission",
                                               "await author review", "tab:source")), "draft markup")
+    verify_full_panels(pages)
     verify_public(pages)
     verify_fonts()
     verify_followup(pages)
     verify_refits(pages)
     verify_precision_pages(pages)
-    print(f"Verified {len(pages)} pages and six figures with embedded Times New Roman.")
+    print(f"Verified {len(pages)} pages and eight figures with embedded Times New Roman.")
 
 
 if __name__ == "__main__":

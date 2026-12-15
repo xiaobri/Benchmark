@@ -6,7 +6,9 @@ import csv
 from pathlib import Path
 from statistics import mean, stdev
 
-from controlled_training import MODELS, SEEDS
+from controlled_training import MODELS, SEEDS, Trial
+from refits import Refits
+from transfer import read as hospital_records
 from transfer import ROOT, SITES, check
 
 DATA = ROOT / "results/direct"
@@ -230,21 +232,46 @@ def join(cells: list[str]) -> str:
     return " & ".join(cells)+" "+END
 
 
+def matched_panels() -> tuple[list[str], list[str]]:
+    """Use the same AP-selected rounded fit in the source and all four target cells."""
+    curves = hospital_records("refit_curves")
+    refits = Refits(curves, hospital_records("refit_transfer"))
+    dev = {(r["model"], int(r["seed"]), int(r["epoch"])): r
+           for r in curves if r["arm"] == "matched"}
+    citations = {r["model"]: r["citation"] for r in hospital_records("models")}
+    source, sites = [], []
+    for model in MODELS:
+        keys = [Trial(model, "matched", seed) for seed in SEEDS]
+        chosen = [dev[model, t.seed, refits.best(t)["epoch"]] for t in keys]
+        combined = [LABEL[model], r"{\scriptsize\citep{" + citations[model] + "}}"]
+        combined.extend(spread([100 * num(r, col) for r in chosen]) for col in ("f1", "auroc"))
+        combined.extend(spread([refits.means[t, "full"][col] for t in keys])
+                        for col in ("f1", "auroc", "ap"))
+        source.append(join(combined))
+        site_values = [spread([100 * num(refits.sites[t, "full"][h], col) for t in keys])
+                       for h in SITES for col in ("f1", "auroc")]
+        sites.append(join([LABEL[model], *site_values]))
+    return source, sites
+
+
+def public_block(estimates: dict, cohorts: tuple) -> list[str]:
+    return [join([LABEL[m], *[spread([estimates[ds, m, s][c] for s in SEEDS])
+                              for ds in cohorts for c in ("f1", "intact", "ap")]])
+            for m in MODELS]
+
+
 def tables(summary: dict, estimates: dict) -> dict:
-    main, pairs, checks, shifts, sites, profiles, private = [], [], [], [], [], [], []
+    pairs, checks, shifts, sites, profiles = [], [], [], [], []
     rank_rows = []
     rank = {(r["dataset"], r["contrast"]): r for r in read("ranks")}
     audit = {(r["dataset"],r["model"]):r for r in read("checks")}
     for ds in PANELS:
-        if main:
-            main.append(r"\midrule")
+        if checks:
             checks.append(r"\midrule")
             shifts.append(r"\midrule")
         for i,m in enumerate(MODELS):
             lead = [LABEL[ds] if i==0 else "",LABEL[m]]
-            cols = [spread([estimates[ds,m,s][c] for s in SEEDS]) for c in ("f1","intact","ap")]
             r = summary[ds,m]
-            main.append(join(lead + cols))
             shifts.append(join(lead + [decimal(num(r,k)) for k in ("joint","separate")] +
                                [ci(r), r["negative_seeds"]+"/5"]))
             a = audit[ds,m]
@@ -272,19 +299,13 @@ def tables(summary: dict, estimates: dict) -> dict:
                                  [decimal(num(t,c)) for c in ("intact","joint","separate")]+[ci(t)]))
         if h!="external4":
             profiles.append(r"\midrule")
-    with (ROOT/"results/transfer/refit_transfer.csv").open() as f:
-        ref = [r for r in csv.DictReader(f) if r["arm"]=="matched" and r["search"]=="full"]
-    check(len(ref)==80,"matched transfer coverage")
-    for m in MODELS:
-        cells = [LABEL[m]]
-        for h in SITES:
-            a = [q for q in ref if q["model"]==m and q["site"]==h]
-            cells.extend([decimal(100*mean(num(q,c) for q in a)) for c in ("f1","auroc")])
-        private.append(join(cells))
+    source, private = matched_panels()
     grouped = {r["contrast"]: r for r in read("component_effects")}
     components = [join([LABEL[m], ci(grouped[m])]) for m in MODELS]
     components.extend([r"\midrule", join(["Family gap", ci(grouped["family"])])])
-    return {"componentrows": components, "publicrows":main, "effectrows":pairs, "checkrows":checks, "shiftrows":shifts,
+    return {"publicfirst": public_block(estimates, PANELS[:2]),
+            "publicsecond": public_block(estimates, PANELS[2:]), "matchedsource": source,
+            "componentrows": components, "effectrows":pairs, "checkrows":checks, "shiftrows":shifts,
             "externalrows":sites, "profilerows":profiles, "matchedrows":private, "rankrows":rank_rows}
 
 

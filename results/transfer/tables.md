@@ -1,8 +1,8 @@
-# Archived five-hospital results
+# All 39 hospital configurations
 
-**Historical analysis only.** The 195 fits used different adapters and a training precision cue correlated with the label. They are excluded from the [current paper](../../paper/main.pdf). See the [direct study](../direct/README.md).
+[Tables 1C and 2C](../../paper/main.pdf) report all 195 original fits. A precision cue correlated with the training label and model-specific preprocessing limit comparisons. The ranks below describe these runs only. The [public study](../direct/README.md) and the [matched refits](../../FOLLOWUP.md) use separate models.
 
-Each entry is a percentage, reported as the mean ± sample SD over seeds 0, 1, 2, 3 and 42. The source checkpoint maximizes Xiehe validation AP over 30 epochs for each run. Its F1 threshold stays fixed at all four sites. The primary analysis excludes the affected Chifeng directory and redundant Xi’an windows. Each hospital receives equal weight.
+Each entry is a percentage, reported as the mean ± sample SD over seeds 0, 1, 2, 3 and 42. The source checkpoint maximizes Xiehe validation AP over 30 epochs for each run. Its F1 threshold stays fixed at all four sites. This analysis excludes the affected Chifeng directory and redundant Xi’an windows. Each hospital receives equal weight.
 
 See the [protocol](README.md) for details and [all three scoring views](all_seeds.csv).
 

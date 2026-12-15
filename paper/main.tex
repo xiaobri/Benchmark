@@ -12,6 +12,8 @@
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi: \nolinkurl{#1}}}
 \newcommand{\spread}[1]{\hspace{.8pt}{\color{sdink}\fontsize{7.4}{9}\selectfont\(\pm\)\hspace{.6pt}#1}}
 \icmltitlerunning{Cross-Channel Timing in Image-Pretrained CNNs and EEG Encoders}
+\newcommand{\panelheading}[3]{\multicolumn{#1}{@{}l}{\color{tealink}\bfseries #2\quad #3}\\}
+\newcommand{\modelgroup}[2]{\addlinespace[2pt]\multicolumn{#1}{@{}l}{\color{blueink}\itshape #2}\\}
 \input{direct_rows}
 \input{refit_rows}
 \input{cutoff_rows}
@@ -36,7 +38,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-A classifier can recognize a transient on one EEG channel or use its timing across channels. We test these possibilities by moving every channel together and then allowing each to move independently. We fine-tune two ImageNet CNNs and two EEG encoders end to end on three public tasks, keeping the inputs, subject partitions, sampling and optimization budget fixed within each task. Relative to shared shifts, independent shifts reduce the mean CNN advantage by 1.52 AUROC points on vEpiSet, 5.12 on Kural and 13.84 on CHB-MIT. Only the CHB-MIT participant interval excludes zero. There, two of five seeds reverse the ranking. Shifting three groups while preserving the montage constraints reduces the lead by 5.93 points without reversing it. We then transfer fixed public checkpoints to five hospital datasets. Across four geographically distinct sites the mean advantage falls by 7.74 points. The comparison identifies sensitivity to alignment in these four models. It cannot identify a physiological mechanism.
+Does an EEG classifier rely on the relative timing of different leads? We compare a common circular shift with independent shifts of each channel. An initial hospital study covers 39 model configurations, but input adapters and storage precision complicate the ranking. We therefore fine-tune two ImageNet CNNs and two EEG encoders on three public tasks with common inputs and training budgets. Independent shifts reduce the mean CNN advantage by 1.52 AUROC points on vEpiSet, 5.12 on Kural and 13.84 on CHB-MIT. Only the CHB-MIT participant interval excludes zero. Even there, the ranking reverses in two of five seeds. Moving three channel groups while preserving the montage constraints reduces the lead by 5.93 points without reversing it. We test fixed public checkpoints at five hospitals. Across four geographically distinct sites, the mean advantage falls by 7.74 points.
 \end{abstract}
 
 \section{Introduction}
@@ -46,28 +48,15 @@ We compare two interventions on the same held-out windows (Figure~\ref{fig:overv
 
 A useful distinction follows. A model can lose more under the intervention and still outperform its comparator. A reversal requires an initial lead smaller than the loss of that lead. We measure these two outcomes separately.
 
-\begin{table*}[t]
-\centering
-\caption{\textbf{End-to-end public evaluation on unperturbed inputs.} Mean $\pm$ sample SD over five training seeds, in percent. Kural and CHB-MIT average five held-out folds within each seed. AP denotes average precision. Compare models within a task. The final block uses a screened subset for transfer. It shares participants with the first block.}
-\label{tab:public}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
-\toprule
-Test cohort & Model & F1 & AUROC & AP\\
-\midrule
-\publicrows
-\bottomrule
-\end{tabular*}
-\end{table*}
-
-\paragraph{Scope of comparison.}
-We evaluate fine-tuned EfficientNetV2-S and DenseNet-121 against CBraMod and BrainPro. Each public task has its own trained classifiers and its own endpoint. A separate analysis freezes the classifiers trained on the screened vEpiSet cohort and tests them against hospital window labels. We also report what happens when we remove ImageNet initialization in a controlled hospital training experiment. These experiments answer different questions, and their scores never enter a pooled ranking.
+\paragraph{Which models are compared?}
+Tables~\ref{tab:source} and~\ref{tab:transfer} separate three experiments. Panel A tests relative timing on public tasks. Panel B repeats hospital training with matched inputs for EfficientNetV2-S, DenseNet-121, CBraMod and BrainPro. Panel C reports the original 39 hospital configurations, including frozen probes. Only the four models in A enter our timing contrast.
 
 \section{Related Work}
 \paragraph{Comparison across EEG datasets.}
 MOABB and EEG-FM-Bench organize evaluations across datasets and adaptation settings \citep{moabb,eegfm}. Our focus is a within-checkpoint comparison that can be repeated under different clinical labels. Patient overlap can inflate EEG performance when windows are randomly partitioned \citep{brookshire2024}. We assign subjects before sampling training batches and compare conditions on exactly the same test subjects.
 
 \paragraph{What model rankings can tell us.}
-Validation choices can change conclusions under distribution shift \citep{domainbed,cawley2010}. We therefore fix the selection rule and use public validation labels only. Comparing two pretrained families also changes topology, capacity, and the pretraining task. Within-model perturbations remove some variation from the comparison, but they do not randomize pretraining history.
+Validation choices can change conclusions under distribution shift \citep{domainbed,cawley2010}. The timing study selects checkpoints using public validation labels alone. Comparing two pretrained families also changes topology, capacity, and the pretraining task. Within-model perturbations remove some variation from the comparison, but they do not randomize pretraining history.
 
 \section{Public Study Design}\label{sec:design}
 
@@ -85,7 +74,7 @@ For CHB-MIT we take the first seizure-containing EDF listed per participant and 
 
 \subsection{Matching the inputs and training budget}
 \paragraph{Signal contract.}
-Each classifier receives the same $19\times800$ tensor. All public samples enter as float32 with no class-dependent precision conversion. We filter each window at 0.1--75 Hz, remove local mains interference (50 Hz for vEpiSet and Kural, 60 Hz for CHB-MIT), resample to 200 Hz and center each channel. One gain per window fixes joint RMS at 0.2. CHB-MIT requires a minimum-norm reconstruction from bipolar differences. Appendix~\ref{app:protocol} describes the resulting linear constraints. All four models see the same channel order and time grid.
+Each public classifier receives the same $19\times800$ tensor. All public samples enter as float32 with no class-dependent precision conversion. We filter each window at 0.1--75 Hz, remove local mains interference (50 Hz for vEpiSet and Kural, 60 Hz for CHB-MIT), resample to 200 Hz and center each channel. One gain per window fixes joint RMS at 0.2. CHB-MIT requires a minimum-norm reconstruction from bipolar differences. Appendix~\ref{app:protocol} describes the resulting linear constraints. All four models see the same channel order and time grid.
 
 \paragraph{Four trainable models.}
 EfficientNetV2-S and DenseNet-121 start from ImageNet weights \citep{effnet,dense}. We average the RGB stem weights to form one input plane. CBraMod and BrainPro start from their published EEG weights \citep{cbra,brainpro}. All four backbones receive gradient updates. The training sampler, loss, AdamW optimizer \citep{adamw}, and checkpoint budget are fixed across models within a task. Each fit starts from the public initialization and a new task head. No hospital checkpoint enters the public training loop.
@@ -93,19 +82,7 @@ EfficientNetV2-S and DenseNet-121 start from ImageNet weights \citep{effnet,dens
 \paragraph{Model selection.}
 We use seeds 0, 1, 2, 3 and 42. Kural and CHB-MIT use five subject folds, with three groups training, one selecting and one testing each time. We evaluate all test folds once per seed. Each vEpiSet experiment uses one fixed subject split. Together these yield 240 fits. We retain the checkpoint with the highest validation average precision (AP) and select a validation F1 threshold. After partitioning, test labels enter only the evaluation. We average scores across folds after computing metrics separately, avoiding cross-fold comparisons of predictions from different heads.
 
-\begin{table*}[t]
-\centering
-\caption{\textbf{Does a greater loss also reverse the ranking?} Joint and independent columns give the mean AUROC gap between the two CNNs and the two EEG encoders, in points. The interaction is the change in that gap. The next columns count negative interactions across seeds and offset draws after averaging the other axis. A reversal requires a strictly positive joint gap and a strictly negative independent gap in the same seed.}
-\label{tab:interaction}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
-\toprule
-Cohort & Joint & Independent & Interaction & 95\% interval & Seeds & Draws & Reversals\\
-\midrule
-\effectrows
-\bottomrule
-\end{tabular*}
-\end{table*}
+\input{source_table}
 
 \section{A Paired Test of Relative Timing}\label{sec:estimand}
 For window $i$ and channel $c$, draw $u_{ic}$ uniformly from 1 through 199. One unit is four samples (20 ms). For a circular rotation $R(x,u)$ of a trace $x$ by $4u$ samples, we compare
@@ -127,6 +104,7 @@ Negative $D$ means that the average CNN advantage shrinks, or its disadvantage g
 \paragraph{Uncertainty.}
 We pair participants across conditions in 10,000 bootstrap resamples within each test fold. We report the 2.5th and 97.5th percentiles, conditional on the trained models. The same test subject appears across seeds, so five fits do not multiply the test sample size by five \citep{bouthillier2021,field2007}. We report individual seeds and offset draws as robustness checks. We give no pooled significance test across these distinct endpoints.
 
+\input{transfer_table}
 \input{direct_results}
 
 \bibliography{references}
@@ -135,4 +113,6 @@ We pair participants across conditions in 10,000 bootstrap resamples within each
 \appendix
 \onecolumn
 \input{direct_appendix}
+\clearpage
+\input{hospital_configurations}
 \end{document}

@@ -1,0 +1,55 @@
+\section{Original hospital study with 39 configurations}\label{app:inputs}
+\paragraph{Reading Tables~\ref{tab:source}C and~\ref{tab:transfer}C.}
+Seven of 32 model labels appear in both fine-tuning and frozen settings, giving 39 configurations. Within a family we sort by mean external F1. Each fit uses 30 epochs of 20,000 draws with the same class counts and learning rate as the matched refits. We select the latest maximum of Xiehe validation AP. Each selected classifier scores 698,052 retained external windows. Table~\ref{tab:hospitalprotocols} details the protocol differences.
+
+\paragraph{Image backbones and time-series models.}
+Ten-point average pooling gives 200 samples per channel. Most vision models use a single input plane with reflection padding along the electrode axis. ViT and EfficientViT resize to $224\times224$. TCFormer uses shorter kernels for the 50 Hz sequence. TCNet combines an EEG convolutional front end with dilated temporal convolutions. The EEG Transformer encodes 20 patches across all channels. ACTNet-S uses convolution and attention within windows followed by fusion. These three are local implementations. LERD uses the 200 Hz input below and adds dynamics and spiking losses. SoftShape uses two internal experts with a load-balancing coefficient of 0.001.
+
+\paragraph{Pretrained EEG models.}
+The 200 Hz adapter applies a 0.1--75 Hz bandpass, a 50 Hz notch and resampling. Multiplying stored values by $10^4$ gives microvolts divided by 100 only if the stored unit is V (Appendix~\ref{app:integrity}). LEAF uses robust scaling and spline interpolation from 19 observed channels to a 65-channel template. ELM receives 20 bipolar derivations at 100 Hz. Its pretraining windows were five seconds long.
+
+Frozen probes use the encoder in evaluation mode, non-affine normalization, training dropout of 0.3 and a linear readout. Implementations include NeuroAtlas encoders \citep{neuroatlas}. EEGPT uses an average reference at 256 Hz. ST-EEGFormer uses 128 Hz. BSR-VideoMAE-AS pools eight spectral video tokens. The REVE probe normalizes each window, while fine-tuning uses recording-level statistics including unlabeled inputs.
+
+\paragraph{Numerical failures.}
+Only REVE fine-tuning used mixed precision in the original study. For seeds 0 and 2 we resumed from the last completed epoch after nonfinite logits in epochs 6 and 12, respectively. Retries restore random states and running statistics, then evaluate the same batch in FP32. This affected 3,783 and 2,833 of 4,710 batches. No batch was removed or replaced.
+
+\paragraph{Reproducibility.}
+The verification scripts reconstruct 195 selections from 5,850 validation checks and verify 780 hospital evaluations in three scoring views. Recomputing AUROC and AP from individual predictions requires private inputs.
+
+\subsection{A reference point for low F1 scores}\label{app:trivial}
+At prevalence $\pi$, a classifier that always predicts positive has $F_1=2\pi/(1+\pi)$, and a constant score has AP equal to $\pi$. These values provide a scale for interpreting low scores. We compare each configuration's five-seed mean with these reference values. The final column counts individual runs whose chosen cutoff labels every window positive.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Operating points under class imbalance.} The middle columns count configurations out of 39. The last column counts runs out of 195 per site.}
+\label{tab:operating}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Site & Positive (\%) & All-positive F1 (\%) & Higher F1 & Higher AP & Recall $<5\%$ & All-positive runs \\
+\midrule
+Xi'an & 0.23 & 0.46 & 33 & 32 & 11 & 6\\
+Qilu & 4.62 & 8.84 & 35 & 39 & 0 & 5\\
+Tiantan & 1.31 & 2.60 & 39 & 39 & 0 & 5\\
+Chifeng & 0.73 & 1.46 & 28 & 35 & 16 & 6\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+At Chifeng 35 configurations exceed constant-score AP, but only 28 exceed all-positive F1 (Table~\ref{tab:operating}). We retained all 22 site evaluations that flagged every window, including their original source thresholds.
+
+\clearpage
+\section{Five-seed score distributions}\label{app:distributions}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.975\linewidth]{all_f1.pdf}
+\captionof{figure}{\textbf{F1 for the original 39 configurations.} Rows follow Table~\ref{tab:source}C and use the original precision and preprocessing. Each box spans the first and third quartiles of five runs. The line marks the median and whiskers reach the extremes. Offsets within each row distinguish seeds 0, 1, 2, 3 and 42 from top to bottom. FT denotes fine-tuning and LP denotes a frozen encoder with a linear probe.}
+\label{fig:fullf}
+\end{minipage}
+\clearpage
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.975\linewidth]{all_auroc.pdf}
+\captionof{figure}{\textbf{AUROC for the original 39 configurations.} Positions and symbols follow Figure~\ref{fig:fullf}. These scores use the same checkpoints as F1 and retain all five seeds, including the two fine-tuned REVE runs that required FP32 retries. Values below 50\% indicate that a randomly chosen positive tends to receive a lower score than a randomly chosen negative.}
+\label{fig:fulla}
+\end{minipage}

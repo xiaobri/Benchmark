@@ -2,7 +2,7 @@
 
 [Paper](../../paper/main.pdf) · [Replication guide](../../DIRECT.md) · [Data sheet](../../DATASHEET.md)
 
-All files here contain aggregates. Each public fit has a dataset, model, seed and held-out fold. The primary seeds are 0, 1, 2, 3 and 42. Each model uses the same folds and timing offsets. No sample IDs, linkage keys, individual predictions or fitted parameters are included.
+See [all 39 original hospital configurations](../transfer/tables.md) for panel C of both main tables, and [the matched hospital refits](../../FOLLOWUP.md) for panel B. All files here contain aggregates. Each public fit has a dataset, model, seed and held-out fold. The primary seeds are 0, 1, 2, 3 and 42. Each model uses the same folds and timing offsets. No sample IDs, linkage keys, individual predictions or fitted parameters are included.
 
 | File | Rows | What it records |
 |---|---:|---|

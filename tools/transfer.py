@@ -1,4 +1,4 @@
-"""Check the five-hospital aggregate records and rebuild the archived comparisons."""
+"""Check the five-hospital aggregate records and rebuild the descriptive panels in both main tables."""
 from __future__ import annotations
 
 import argparse
@@ -204,16 +204,15 @@ def typeset(models: dict, selected: dict, means: dict) -> dict:
     first, second = estimates(models, selected, means)
     families = list(dict.fromkeys(row["family"] for row in models.values()))
     order = sorted(models, key=lambda m: (families.index(models[m]["family"]), -first[m][2][0]))
-    family_leaders = {max((m for m in order if models[m]["family"] == f),
-                          key=lambda m: first[m][2][0]) for f in families}
     files = {}
-    doc = ["# Archived five-hospital results", "",
-           "**Historical analysis only.** The 195 fits used different adapters and a training "
-           "precision cue correlated with the label. They are excluded from the [current "
-           "paper](../../paper/main.pdf). See the [direct study](../direct/README.md).", "",
+    doc = ["# All 39 hospital configurations", "",
+           "[Tables 1C and 2C](../../paper/main.pdf) report all 195 original fits. "
+           "A precision cue correlated with the training label and model-specific preprocessing "
+           "limit comparisons. The ranks below describe these runs only. The [public study]"
+           "(../direct/README.md) and the [matched refits](../../FOLLOWUP.md) use separate models.", "",
            "Each entry is a percentage, reported as the mean ± sample SD over seeds 0, 1, 2, 3 and 42. "
            "The source checkpoint maximizes Xiehe validation AP over 30 epochs for each run. "
-           "Its F1 threshold stays fixed at all four sites. The primary analysis excludes the affected "
+           "Its F1 threshold stays fixed at all four sites. This analysis excludes the affected "
            "Chifeng directory and redundant Xi’an windows. Each hospital receives equal weight.", "",
            "See the [protocol](README.md) for details and [all three scoring views](all_seeds.csv).", ""]
     doc[-1:-1] = ["", "Rows within each family are ordered by mean external F1. "
@@ -224,7 +223,7 @@ def typeset(models: dict, selected: dict, means: dict) -> dict:
         ("source", first, "Source validation and four-site means", headers),
         ("transfer", second, "External hospitals", sites),
     ]:
-        width = len(columns) + (3 if key == "source" else 1)
+        width = len(columns) + (2 if key == "source" else 1)
         maxima = [max(r[j][0] for r in matrix.values()) for j in range(len(columns))]
         headings = columns + (["F1 rank (Xiehe → mean)"] if key == "source" else [])
         doc += ["## " + title, "", "| Configuration | " + " | ".join(headings) + " |",
@@ -235,23 +234,21 @@ def typeset(models: dict, selected: dict, means: dict) -> dict:
             meta = models[m]
             if family != meta["family"]:
                 family = meta["family"]
-                lines += [r"\midrule", rf"\multicolumn{{{width}}}{{@{{}}l}}{{\textit{{{family}}}}}\\"]
+                lines.append(rf"\modelgroup{{{width}}}{{{family}}}")
                 doc.append("| **" + family + "** |" + " |" * len(headings))
             name = meta["label"]
-            cells = [r"\textbf{" + name + "}" if m in family_leaders else name]
+            cells = [name]
             if key == "source":
                 cells.append(r"{\scriptsize\citep{" + meta["citation"] + "}}")
             markdown = [name.replace("*", r"\*")]
             for j, (mu, sd) in enumerate(matrix[m]):
                 best = mu == maxima[j]
                 value, spread = f"{mu * 100:.2f}", f"{sd * 100:.2f}"
-                bold = r"\textbf{" + value + "}" if best else value
-                cells.append(bold + r"\spread{" + spread + "}")
+                cells.append(value + r"\spread{" + spread + "}")
                 text = value + " ± " + spread
                 markdown.append("**" + text + "**" if best else text)
             if key == "source":
                 src, dest = [1 + sum(v[j][0] > first[m][j][0] for v in first.values()) for j in (0, 2)]
-                cells.append(rf"\({src}{{\to}}{dest}\)")
                 markdown.append(f"{src} → {dest}")
             lines.append(" & ".join(cells) + r" \\")
             doc.append("| " + " | ".join(markdown) + " |")
