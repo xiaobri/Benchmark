@@ -1,4 +1,4 @@
-"""Check the five-hospital aggregate records and build the two benchmark tables."""
+"""Check the five-hospital aggregate records and rebuild the archived comparisons."""
 from __future__ import annotations
 
 import argparse
@@ -207,7 +207,10 @@ def typeset(models: dict, selected: dict, means: dict) -> dict:
     family_leaders = {max((m for m in order if models[m]["family"] == f),
                           key=lambda m: first[m][2][0]) for f in families}
     files = {}
-    doc = ["# EEG transfer across five hospitals", "",
+    doc = ["# Archived five-hospital results", "",
+           "**Historical analysis only.** The 195 fits used different adapters and a training "
+           "precision cue correlated with the label. They are excluded from the [current "
+           "paper](../../paper/main.pdf). See the [direct study](../direct/README.md).", "",
            "Each entry is a percentage, reported as the mean ± sample SD over seeds 0, 1, 2, 3 and 42. "
            "The source checkpoint maximizes Xiehe validation AP over 30 epochs for each run. "
            "Its F1 threshold stays fixed at all four sites. The primary analysis excludes the affected "

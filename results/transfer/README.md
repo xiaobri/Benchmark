@@ -1,8 +1,10 @@
-# Five-hospital aggregate records
+# Hospital audit, controlled refits and archived records
 
-[Browse the two main tables](tables.md) · [Read the paper](../../paper/main.pdf) · [Verifier](../../tools/transfer.py)
+[Archived tables](tables.md) · [Read the paper](../../paper/main.pdf) · [Verifier](../../tools/transfer.py)
 
-The release covers 39 configurations × 5 seeds × 4 external hospitals. All 780 evaluations contribute to three views of the same predictions. The public records contain aggregates. They exclude identifiers, window-level predictions, EEG, private manifests and model weights.
+The [current primary study](../direct/README.md) uses only direct public training and frozen transfer. The original 195 runs used unequal adapters and a class-dependent precision cue. All references below to the old rankings and figure numbers concern the [archived paper](https://github.com/xiaobri/Benchmark/blob/73adacaa2d8b5ec2da86d90fce1ee0c5cfda286f/paper/main.pdf). The [controlled refits](../../FOLLOWUP.md) are reported separately in the current appendix.
+
+The historical release covers 39 configurations × 5 seeds × 4 external hospitals. All 780 evaluations contribute to three views of the same predictions. The public records contain aggregates. They exclude identifiers, window-level predictions, EEG, private manifests and model weights.
 
 ## Inputs and estimates
 
@@ -59,20 +61,20 @@ Use descending midranks for ties. Pair reversals exclude pairs tied on either si
 | [public_gaps.csv](public_gaps.csv) | 12 | Paired AUROC gaps from CBraMod, shift-induced changes, participant intervals and seed reversals |
 | [kural_offsets.csv](kural_offsets.csv) | 256 | 32 common offset draws × four models × two conditions. Each row reports five AUROCs on the same 100 Danish participants |
 
-The [gain experiment](../../tools/gain_sensitivity.py) uses the intact windows of the Figure 1 sample and all Xiehe validation positives with 4,096 negatives sampled without replacement (NumPy seed 2026). Given those labels, pass `measure` a predictor that multiplies the original filtered 19 × 800 float32 input by the specified ratio, then returns the same checkpoint's sigmoid outputs in sample order. Use batches of 128 for CBraMod and 64 for BrainPro. This modifies the evaluation input only. The two reduced gains undo hypothetical over-amplification by factors of 1,000 and 1,000,000. The test does not identify a correct calibration.
+The [gain experiment](../../tools/gain_sensitivity.py) uses the intact windows of the historical Figure 1 sample and all Xiehe validation positives with 4,096 negatives sampled without replacement (NumPy seed 2026). Given those labels, pass `measure` a predictor that multiplies the original filtered 19 × 800 float32 input by the specified ratio, then returns the same checkpoint's sigmoid outputs in sample order. Use batches of 128 for CBraMod and 64 for BrainPro. This modifies the evaluation input only. The two reduced gains undo hypothetical over-amplification by factors of 1,000 and 1,000,000. The test does not identify a correct calibration.
 
 For [fixed workload](../../tools/alert_budget.py), the cutoff is the first excluded score in descending order per target site and seed. Predictions strictly exceed the cutoff. We do not break ties or fit on target labels. The budgets are 5, 10 or 20 flagged windows per thousand. The post hoc [public tests](../../tools/public_timing.py) draw the joint offset from the first lead of the independent condition. They use all 14,279 screened vEpiSet windows and all 100 Kural segments. Paired differences, bootstrap bounds and changes are fractions. The paper multiplies them by 100. Each change subtracts the joint gap from the independent gap.
 
 ## Diagnostic replay
 
-**Full samples.** [Threshold audit](../../tools/threshold_audit.py) verifies the transferred confusion counts, AUROC and AP for all 780 primary hospital evaluations before sweeping scores. Every distinct score group enters together. Each column `recall_b` allows at most b false positives per 1,000 negatives, rounding the count down. The thresholds use evaluation labels. They serve only to diagnose score separation. Authorized users with matching retained labels and probabilities can run `python3 tools/threshold_audit.py INPUT OUTPUT.csv` using the directory layout in the module docstring.
+**Full samples.** [Threshold audit](../../tools/threshold_audit.py) verifies the transferred confusion counts, AUROC and AP for all 780 archived hospital evaluations before sweeping scores. Every distinct score group enters together. Each column `recall_b` allows at most b false positives per 1,000 negatives, rounding the count down. The thresholds use evaluation labels. They serve only to diagnose score separation. Authorized users with matching retained labels and probabilities can run `python3 tools/threshold_audit.py INPUT OUTPUT.csv` using the directory layout in the module docstring.
 
 **Paired subset.** [Input transformations](../../tools/input_controls.py) use all retained positives plus 4,096 negatives per site, sampled without replacement. Total sample size is 26,453. We applied offsets to scaled inputs in their original lead order, before the model-specific channel permutation and ten-point pooling when applicable. NumPy 2.2.6 generates one fixed design per site using seeds 2027 through 2030 in the order Xi’an, Qilu, Tiantan, Chifeng. The same subset and transformations serve all training seeds. Each 20 ms block has ten samples at 500 Hz or four at 200 Hz. Every offset is drawn uniformly from 1 through 199 blocks.
 
 - `intact` uses unmodified signals. The two shift endpoints apply a shared offset or a separate offset to each lead.
 - `partial_k` draws on a nested permutation of the other 18 leads per window. Exactly k receive their own offsets. The remainder use the offset of the first lead, Fp1. Coincident draws are possible.
 - `shuffle_time` preserves simultaneous blocks across leads and changes their temporal order. `shuffle_leads` randomizes channel positions, preserving entire time series.
-- The five basic conditions cover six models at four hospitals. Six intermediate conditions cover EfficientNetV2-S, DenseNet-121 and CBraMod. Each cell has five training seeds. AUROC is computed separately for every site and seed. Figure 1 averages sites within seeds before computing mean and sample SD.
+- The five basic conditions cover six models at four hospitals. Six intermediate conditions cover EfficientNetV2-S, DenseNet-121 and CBraMod. Each cell has five training seeds. AUROC is computed separately for every site and seed. The archived Figure 1 averages sites within seeds before computing mean and sample SD.
 
 Only aggregate scores are public. Private replay requires the original preprocessing, checkpoints and windows. The optional transform tests use PyTorch (2.4.0 for the experiments). [Table calculations](../../tools/gaps.py) use the released counts to decompose F1 at each original operating point, averaging over both orders of substituting recall and false-positive rate. This avoids applying the nonlinear F1 formula to averaged rates.
 
@@ -84,7 +86,7 @@ Only aggregate scores are public. Private replay requires the original preproces
 | unique | 219,521 (504) | 106,983 (4,946) | 325,755 (4,283) | 45,827 (351) | 698,086 (10,084) |
 | record | 219,521 (504) | 106,983 (4,946) | 325,755 (4,283) | 45,793 (336) | 698,052 (10,069) |
 
-Parentheses give positive windows. The main analysis uses `record`. SHA-256 covered the first 19 channels of each unscaled input in stored order, cropped or zero-padded to 2,000 samples as float32. Direct byte comparisons confirmed 226 Chifeng matches to the Xiehe training manifest. No exact matches were found between external hospitals or against Xiehe validation. The `unique` view omits the matches and retains the first copy of each Xi’an signal. The `record` view additionally excludes the remaining 34 windows from the affected Chifeng recording directory. It includes no patient-level exclusion guarantee. Neither view refits the models or changes the input statistics used during inference.
+Parentheses give positive windows. The historical analysis uses `record`. SHA-256 covered the first 19 channels of each unscaled input in stored order, cropped or zero-padded to 2,000 samples as float32. Direct byte comparisons confirmed 226 Chifeng matches to the Xiehe training manifest. No exact matches were found between external hospitals or against Xiehe validation. The `unique` view omits the matches and retains the first copy of each Xi’an signal. The `record` view additionally excludes the remaining 34 windows from the affected Chifeng recording directory. It includes no patient-level exclusion guarantee. Neither view refits the models or changes the input statistics used during inference.
 
 The sampling check counts distinct matches through each downstream checkpoint. `sampled_external_positives` uses Chifeng labels. `reconstructed` uses the original seeded sampler and training manifest. This audit cannot determine exposure during pretraining.
 
@@ -98,14 +100,14 @@ The seven paired comparisons include DenseNet-121 against EfficientNetV2-S and R
 
 ## Scope of verification
 
-[Reproduction commands](../../README.md#verify-or-rebuild) rebuild the model comparisons, diagnostics and vector plots. The two main tables and the boxplots use the same five seeds, checkpoints and exclusion rules. For boxplots the quartiles correspond to ordered observations two and four, the median is observation three and the whiskers cover all five runs. Recomputing AUROC and AP from individual predictions, finding the optimal threshold from scratch or rerunning the bootstrap requires private inputs.
+[Historical reproduction commands](https://github.com/xiaobri/Benchmark/tree/73adacaa2d8b5ec2da86d90fce1ee0c5cfda286f#verify-or-rebuild) rebuild the model comparisons, diagnostics and vector plots. The archived tables and the boxplots use the same five seeds, checkpoints and exclusion rules. For boxplots the quartiles correspond to ordered observations two and four, the median is observation three and the whiskers cover all five runs. Recomputing AUROC and AP from individual predictions, finding the optimal threshold from scratch or rerunning the bootstrap requires private inputs.
 
 ## Restricted validation split and retraining
 
 - [Source exclusions](source_exclusions.json) report aggregate counts for the development sample. A null patient intersection indicates missing identity evidence. The 39 original models retain the historical selections.
 - [Public code overlap](code_overlap.json) counts shared recording names and candidate signal matches pooled across the five exports. The control count measures retrieval of a known public extract with its start masked. See the [datasheet](../../DATASHEET.md) for limitations.
 - [Curves](refit_curves.csv) give every scheduled check for each finished fit, in fractions. The key is model, arm, learning rate, seed and epoch. The stop reason applies to the full trajectory. Each check uses 161,206 validation windows including 3,034 positives.
-- [External scores](refit_transfer.csv) use one row per hospital, with the selected source threshold and epoch. Each evaluated checkpoint covers the four primary external samples. The search field is full or first30, where the latter restricts checkpoint search to the first six checks of a confirmation run. Metrics are fractions.
+- [External scores](refit_transfer.csv) use one row per hospital, with the selected source threshold and epoch. Each evaluated checkpoint covers the four complete retained hospital samples. The search field is full or first30, where the latter restricts checkpoint search to the first six checks of a confirmation run. Metrics are fractions.
 - [Paired effects](refit_pairs.csv) are percentage points. First and second follow the order of the contrast. Delta is first minus second. Each prediction metric first averages the four hospitals equally within a seed. The SD is the sample SD of these paired differences. A one-seed report has no SD. The one-seed precision check is part of the five-seed analysis and is never added as an extra seed. Only complete blocks enter a comparison. A missing comparison has no estimate.
 - [Protocol](../../FOLLOWUP.md) defines all contrasts. Run the [verifier](../../tools/refits.py) to recompute source selections, family rates, four-site averaging, paired differences and the manuscript tables. On the private host we separately recompute the selected validation and external metrics from individual scores before exporting aggregates.
 

@@ -1,12 +1,3 @@
-\newcommand{\refitabstract}{%
-In separate matched refits, rounding training signals to float16 before filtering narrowed the EfficientNetV2-S lead over CBraMod from 16.60 to 15.22 F1 points. Extending training at the base rate changed F1 by \(+0.30\) to \(+2.43\) points on four confirmation seeds.%
-}
-\newcommand{\refitmain}{%
-In a separate study with common preprocessing and five paired seeds, EfficientNetV2-S led CBraMod in 20 of 20 hospital--seed comparisons after rounding. Their mean F1 gap was 15.22 points (Figure~\ref{fig:precision_sites}). At the base rate, the longer checkpoint search changed external F1 by \(+0.30\) to \(+2.43\) points.%
-}
-\newcommand{\refitcontrols}{%
-The CNN ranking also depends on the protocol. EfficientNetV2-S led DenseNet-121 by 4.68 F1 points with original precision and 2.71 after rounding. Both orders reverse Table~\ref{tab:source}. The refits changed preprocessing and the validation split together, so we cannot separate their contributions. Random CNN initialization changed mean external F1 by \(-17.75\) to \(-4.52\) points. Omitting the bandpass and notch changed mean external F1 by \(-3.97\) to \(+0.65\) points. Random lead order changed mean external F1 by \(-1.32\) to \(+0.43\) points. Regional lead order changed mean external F1 by \(-0.96\) to \(+0.75\) points. With longer searches, changing to the family-selected rate shifted F1 by \(-3.34\) to \(+3.37\) points.%
-}
 \newcommand{\roundedtable}{%
 \begingroup\small\centering
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrr@{}}
@@ -23,28 +14,7 @@ BrainPro & Rounded & All five & 14.34 & 80.05 & 10.62 & \(+0.37\) \\
 BrainPro & Original & All five & 13.96 & 79.75 & 10.39 & --- \\
 \bottomrule
 \end{tabular*}\par\endgroup
-\smallskip Paired effects use rounded minus original precision. These estimates apply to the shared adapter and cannot rule out sensitivity in other pipelines.%
-}
-\newcommand{\durationtable}{%
-\begingroup\small\centering
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrl@{}}
-\toprule
-Model & Rate & AP by 30 & Best AP & Best epoch & Last epoch & Stop \\
-\midrule
-DenseNet-121 & 0.0001 & 66.00 & 66.00 & 15 & 40 & Plateau \\
-DenseNet-121 & 0.0005 & 65.23 & 65.23 & 25 & 45 & Plateau \\
-DenseNet-121 & 0.001 & 65.49 & 67.21 & 40 & 60 & Plateau \\
-EfficientNetV2-S & 0.0001 & 63.64 & 65.46 & 35 & 55 & Plateau \\
-EfficientNetV2-S & 0.0005 & 66.20 & 66.20 & 15 & 40 & Plateau \\
-EfficientNetV2-S & 0.001 & 64.83 & 66.48 & 35 & 55 & Plateau \\
-CBraMod & 0.00001 & 24.78 & 25.09 & 50 & 70 & Plateau \\
-CBraMod & 0.0001 & 33.23 & 48.37 & 60 & 80 & Plateau \\
-CBraMod & 0.0005 & 30.14 & 42.91 & 60 & 80 & Plateau \\
-BrainPro & 0.00001 & 16.24 & 23.55 & 85 & 90 & Cap \\
-BrainPro & 0.0001 & 45.15 & 50.04 & 50 & 70 & Plateau \\
-BrainPro & 0.0005 & 38.89 & 46.61 & 80 & 90 & Cap \\
-\bottomrule
-\end{tabular*}\par\endgroup%
+\smallskip We average rounded minus original F1 over five paired seeds. These estimates apply to the shared adapter and cannot rule out sensitivity in other pipelines.%
 }
 \newcommand{\pairedtable}{%
 \par\medskip\begin{minipage}{\linewidth}

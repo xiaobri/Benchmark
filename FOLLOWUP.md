@@ -1,6 +1,6 @@
 # Controlled follow-up on four classifiers
 
-Tables 1 and 2 and both public replays use the original selections. Tables 13–16 describe separate refits on the restricted validation split. The external sample and four-site weighting remain fixed. Compare the two arms of the same model under this protocol.
+Appendix E of the [paper](paper/main.pdf) describes 154 separate fits on the restricted Xiehe validation split. These experiments vary precision, initialization, input processing, channel order and optimization. The primary study [trains on public data](DIRECT.md) and freezes those classifiers for hospital transfer. The two studies use different source data and never share fitted weights.
 
 [Validation curves](results/transfer/refit_curves.csv) · [Four-site results](results/transfer/refit_transfer.csv) · [Within-seed changes](results/transfer/refit_pairs.csv)
 
@@ -17,11 +17,11 @@ All 40 precision fits cover the same 698,052 external windows. Each model uses t
 | CBraMod | 17.02 | 18.13 | +1.11 ± 1.16 | [0.29, 1.82] | 79.32 | 80.39 |
 | BrainPro | 13.96 | 14.34 | +0.37 ± 1.42 | [−0.20, 1.05] | 79.75 | 80.05 |
 
-[![Figure 12. CNN minus CBraMod F1 across four hospitals and the four-site mean at two training precisions.](paper/precision_sites.png)](paper/precision_sites.pdf)
+[![CNN minus CBraMod F1 across four hospitals and the four-site mean at two training precisions.](paper/precision_sites.png)](paper/precision_sites.pdf)
 
 After rounding, EfficientNetV2-S led CBraMod by 15.22 F1 points [9.29, 22.14] and DenseNet-121 led by 12.51 [7.46, 19.38]. The ordering held for 20/20 and 19/20 hospital–seed pairs, respectively. At Chifeng both recording intervals crossed zero. These are repeated evaluations on four cohorts. Shared patients remain possible.
 
-The original 39-model comparison favored DenseNet-121 over EfficientNetV2-S by 3.89 F1 points. With the shared input pipeline, EfficientNetV2-S led by 4.68 points before rounding and 2.71 after. The change in ordering predates rounding. Representation, batch normalization for DenseNet-121 and the validation split also differ from the original study.
+With the shared input pipeline, EfficientNetV2-S led by 4.68 points before rounding and 2.71 after. Both comparisons use the restricted validation set and a common input pipeline.
 
 ### What changed when the training data were rounded?
 
@@ -29,11 +29,11 @@ We cross-applied the two validation-selected cutoffs to each pair of trained sco
 
 We resampled entire recording directories 10,000 times within each hospital using the same draws across all fits, seeds and cutoffs. The four-site mean uses equal hospital weights in every draw. Dropping one of the 225 directories at a time never reduced the two rounded CNN leads below 12.88 and 10.41 points, respectively, to two decimal places. These exploratory intervals condition on the fitted checkpoints. They omit uncertainty about new hospitals, unidentified patients and repeated model selection.
 
-[Crossed cutoff counts](results/transfer/precision_cutoffs.csv) · [Intervals and deletion checks](results/transfer/precision_recordings.csv) · [Tables 13–16](paper/main.pdf#page=20)
+[Crossed cutoff counts](results/transfer/precision_cutoffs.csv) · [Intervals and deletion checks](results/transfer/precision_recordings.csv) · [Hospital training controls](paper/main.pdf#page=13)
 
 ## Learning-rate screen
 
-[![Figure 13. All twelve validation curves on seed 0, with the selected-rate peak for each model.](paper/refit_learning.png)](paper/refit_learning.pdf)
+[![All twelve validation curves on seed 0, with the selected-rate peak for each model.](paper/refit_learning.png)](paper/refit_learning.pdf)
 
 The selected rates were 0.001 for image models and 0.0001 for EEG encoders. On that trajectory, CBraMod's validation AP reached 48.37% at epoch 60 between checks of 31.08% and 34.38%. Two BrainPro searches at the other rates hit epoch 90 without meeting the stopping rule. A larger search can select a short-lived peak. Only the four held-out training seeds enter the paired external budget comparisons. The development seed never counts toward confirmation. A missing comparison has no estimate.
 

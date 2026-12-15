@@ -11,7 +11,7 @@ We compared each CNN with CBraMod on the same hospital, seed and input precision
 \end{minipage}
 
 \paragraph{Variation across hospitals.}
-After rounding, the average gaps were $+15.22$ points for EfficientNetV2-S $[9.29,22.14]$ and $+12.51$ for DenseNet-121 $[7.46,19.38]$. Both were largest at Qilu. At Chifeng, only seven directories contained positives. Both intervals there included zero. Dropping any one of the 225 directories left the four-site gaps at or above 12.88 and 10.41 points, respectively. This sensitivity analysis conditions on the four hospitals, with the sampling scheme in Appendix~\ref{app:audit}.
+After rounding, the average gaps were $+15.22$ points for EfficientNetV2-S $[9.29,22.14]$ and $+12.51$ for DenseNet-121 $[7.46,19.38]$. Both were largest at Qilu. At Chifeng, only seven directories contained positives. Both intervals there included zero. Dropping any one of the 225 directories left the four-site gaps at or above 12.88 and 10.41 points, respectively. This sensitivity analysis conditions on the four hospitals, using all retained windows in each sampled directory.
 
 \paragraph{Separating predictions and cutoff selection.}
 Both scores and validation cutoffs can change after refitting. Let $F_{ij}$ denote F1 using scores from fit $i$ and the Xiehe cutoff from fit $j$, where $O$ denotes original precision and $R$ denotes rounding. We average the two orders of changing scores and cutoffs within each hospital and seed, then average across hospitals and seeds.

@@ -1,0 +1,111 @@
+\section{Reproducing the public experiments}\label{app:protocol}
+
+\paragraph{Training and held-out subjects.}
+We assign whole participants to five groups. We sort participants by the number of positive windows, break ties with a seeded random permutation (NumPy, seed 2027), and traverse groups $0,\ldots,4,4,\ldots,0$ repeatedly. This stratification uses labels to allocate subjects, before any training. Given test group $k$, group $(k+1)\bmod 5$ selects the checkpoint and threshold. The three remaining groups train the model. We use $k=0$ for both vEpiSet analyses. On Kural and CHB-MIT each participant enters the test set exactly once per seed. Validation and training roles therefore rotate, and the five fitted folds are dependent. A seed changes initialization, dropout and drawing order while keeping the splits fixed.
+
+\begin{table}[!ht]
+\centering\small
+\caption{\textbf{Public partitions.} Each cell gives participants, windows and positives, in that order. The last three columns train the vEpiSet models. For the other two tasks the roles rotate. The two vEpiSet rows share participants.}
+\label{tab:partitions}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Cohort & Group 0 & Group 1 & Group 2 & Group 3 & Group 4\\
+\midrule
+vEpiSet-84 & 17 / 5,169 / 528 & 17 / 5,100 / 518 & 17 / 5,169 / 496 & 17 / 5,123 / 492 & 16 / 4,823 / 480\\
+Kural & 20 / 20 / 11 & 20 / 20 / 11 & 20 / 20 / 11 & 20 / 20 / 11 & 20 / 20 / 10\\
+CHB-MIT & 5 / 420 / 84 & 5 / 370 / 74 & 5 / 355 / 71 & 4 / 355 / 71 & 4 / 340 / 68\\
+vEpiSet-47 & 9 / 2,748 / 326 & 9 / 2,655 / 304 & 9 / 2,690 / 200 & 10 / 3,058 / 208 & 10 / 3,092 / 217\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Sampling and optimization.}
+We draw eight examples from each class per update by concatenating independent random permutations of each training pool. We shuffle the 16 rows and preserve their order across models. The random stream uses the tuple (202712, training seed, fold). Binary cross entropy on logits, AdamW with learning rate $10^{-4}$ and weight decay 0.01, and dropout 0.3 in the classification stage are common to all fits. The three tasks receive 512, 48 and 144 updates, respectively, in Table~\ref{tab:partitions} order. The screened vEpiSet run also receives 512. We check at each quarter of the budget. The earliest maximum of validation AP wins ties. Predictions strictly above the chosen threshold are positive. The smallest threshold maximizing validation F1 on $\{0.05,0.10,\ldots,0.95\}$ wins ties. We use BF16 autocast in training and evaluate in FP32. Matching updates controls the number of examples and validation opportunities. It leaves compute cost and the optimal learning rate free to vary by model.
+
+\paragraph{Public weights and heads.}
+Both CNNs start with torchvision ImageNet-1K V1 weights. We average RGB filters in the first convolution. DenseNet-121 uses unit stride there and removes the initial max pool so that the electrode axis survives the transition blocks. Both keep global average pooling and replace the classifier with dropout and a linear logit. CBraMod receives four one-second patches per lead. Concatenating the mean and maximum over tokens gives 400 features, followed by layer normalization, dropout and a linear head. BrainPro uses the shared and other-task encoders, the supplied electrode identities, all-token readout and the default nonlinear head. We reset its temporal position embedding as in the release and remove inactive branches. All four optimize their active backbones.
+
+\paragraph{Preprocessing and montage.}
+The stored electrode order is Fp1, Fp2, F3, F4, C3, C4, P3, P4, O1, O2, F7, F8, T7, T8, P7, P8, Fz, Cz and Pz. We use the modern names for T3--T6. We retain four complete seconds in every public cohort. We apply the bandpass and notch in both directions within each window, using fourth-order Butterworth sections and notch quality factor 30, followed by polyphase resampling. We subtract the channel means and divide by the joint root mean square before multiplying by $0.2$. We test for exact copies both before and after this transformation. We found no duplicates requiring removal. This check does not detect every overlapping interval or undocumented relation between people.
+
+\paragraph{CHB-MIT derivations.}
+The 18 bipolar differences follow the lateral and parasagittal chains from Fp1 and Fp2 to O1 and O2 and the two midline differences Fz--Cz and Cz--Pz. For a pair $a$--$b$, row $i$ of the incidence matrix $B$ is $e_a-e_b$. From calibrated bipolar traces $Y$ we compute $B^\dagger Y$ before filtering. The matrix has rank 16. This fixes a zero mean in each of three connected components. Absolute potentials and differences between component means are unidentifiable. Independent shifts can break these linear constraints, which complicates a physiological interpretation.
+
+\paragraph{Constrained rotations.}
+For the CHB-MIT follow-up we assign the shifts drawn for Fp1, Fp2 and Fz to all channels in the left, right and midline components, respectively. We reuse the same four offset draws and the original joint comparator. Repeating the 100 fits with the same settings reproduced all original test probability arrays byte for byte. These repeats add no independent observations.
+
+\clearpage
+\begingroup\setlength{\intextsep}{7pt}\renewcommand{\arraystretch}{.92}
+\section{Model-level results and sensitivity checks}\label{app:individual}
+\begin{table}[!ht]
+\centering\small
+\caption{\textbf{AUROC after joint and independent shifts.} Change is independent minus joint, in points. The intervals resample test participants within folds. The last column counts training seeds with a negative change.}
+\label{tab:individual}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Cohort & Model & Joint & Independent & Change & 95\% interval & Decreases\\
+\midrule
+\shiftrows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[!ht]
+\centering\small
+\caption{\textbf{Score displacement and discrimination within participants.} Left, mean absolute displacement of percentile rank relative to the original scores. Right, unshifted AUROC and timing change averaged equally across participants with both labels. Kural has one window per person.}
+\label{tab:checks}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Rank displacement} & \multicolumn{3}{c}{Within participants}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Cohort & Model & Joint & Independent & Difference & Eligible & Original & Change\\
+\midrule
+\checkrows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[!ht]
+\centering\small
+\caption{\textbf{Exploratory rank displacement.} Additional displacement in percentile points. Gap is the CNN mean minus the EEG mean. Range covers single-participant deletions. Seeds count positive gaps.}
+\label{tab:ranks}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Cohort & EfficientNet & DenseNet & CBraMod & BrainPro & Gap & Range & Seeds\\
+\midrule
+\rankrows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Ranking without labels.}
+For each checkpoint we rank its predictions within the same test fold, using midranks for ties and dividing by fold size. We measure the absolute change from the unperturbed percentile rank for each example. The mean shift in these ranks tests whether scores move even when the AUROC is near chance. For every deletion we recompute all ranks in the affected fold, keeping the other folds and trained weights fixed. The range measures influence and has no confidence level.
+
+\clearpage\endgroup
+\section{Transfer without hospital fine-tuning}\label{app:transfer}
+\begin{table}[!ht]
+\centering\small
+\caption{\textbf{Public checkpoints evaluated on hospital exports.} All 20 models use vEpiSet-47 for both fitting and selection. Each site contributes all retained positives and a uniform sample of 2,048 negatives. Changes are independent minus joint AUROC. The last block averages the four other hospitals.}
+\label{tab:profiles}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Hospital & Model & Original & Joint & Independent & Change & 95\% interval\\
+\midrule
+\profilerows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Uncertainty.}
+For group $i$ with $P_i$ positives and group $j$ with $N_j$ negatives, $C_{ij}$ counts correctly ordered cross-class pairs, with half credit for ties. A resample with multiplicities $w$ has AUROC $w^\top Cw / ((w^\top P)(w^\top N))$. We use the same multiplicities for both perturbations, every model, every offset draw and every seed. We redraw one-class samples. For the hospital analysis the grouping unit is a recording directory. Each draw averages the four external sites with equal weights. The intervals condition on the observations available per group and on the fitted checkpoints. They exclude variation in train/test partition, pretraining exposure, optimization and the choice of hospitals.
+
+\paragraph{How the panel was drawn.}
+Starting from 166,079 Xiehe validation windows we removed duplicates, label conflicts and all windows under three codes shared with the separate Xiehe training split. Of 219,711 Xi'an windows, 190 repeated negatives were removed. We excluded a Chifeng directory with 260 windows because 226 matched Xiehe training signals exactly. These exclusions keep the hospital panel aligned with the separate controlled refits. They predate the public fits. No Qilu or Tiantan window was excluded. The resulting frame has 859,258 windows, including 161,206 at Xiehe. The five sampled panels contain 5,082, 2,552, 6,994, 6,331 and 2,384 windows, respectively, in the order shown above.
+
+\paragraph{Selection and estimation.}
+We sample negatives without replacement, using NumPy generator seeds 27015 through 27019 in site order. In each hospital we use one paired offset matrix per panel with seeds 31091 through 31095. Every checkpoint sees the same held-out examples and offsets. The unequal sampling fractions change the fraction of positives and hence the interpretation of F1 and precision. We report AUROC on these samples. The hospital labels and the validation schedule of the private refits never inform the choice of a public checkpoint.
+
+\clearpage
+\input{integrity}
+\clearpage
+\input{refits}

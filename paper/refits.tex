@@ -1,6 +1,9 @@
-\section{Controlled retraining on the restricted split}\label{app:refits}
+\section{Separate training controls at Xiehe}\label{app:refits}
 
-Our 161,206-window validation set determines checkpoints and cutoffs for refits only. Tables~\ref{tab:source} and~\ref{tab:transfer} retain their original selections. We retain training rows, both seeded shuffles, focal loss, AdamW decay and batch size 128 (last batch 32). We use BF16 autocast, FP32 loss and FP32 evaluation every five epochs. Ties follow Section~\ref{sec:transfer}.
+These experiments address why two CNNs can outperform EEG encoders in one hospital protocol. They do not supply checkpoints for the public experiments or for the frozen public transfer analysis. We ran 154 controlled fits, separately from the 195 historical runs. We report only matched-input models for the four-hospital comparison below. The original-precision rows measure the effect of retaining a potential training shortcut.
+
+\paragraph{Selection.}
+The 731,610 Xiehe training rows include 190,413 positives. Each epoch samples 19,355 negatives and 645 positives without replacement. We use AdamW, weight decay 0.01, dropout 0.3, focal loss with $\alpha=0.85$ and $\gamma=2$ \citep{lin2017}, and batch size 128 (last batch 32). We use BF16 autocast, FP32 loss and FP32 evaluation every five epochs. On 161,206 restricted validation windows we maximize AP with ties going to the later checkpoint. We select the smallest threshold with the best validation F1 over the same grid as the public study. Each model transfers unchanged to Xi'an, Qilu, Tiantan and Chifeng. The 698,052 retained windows at these sites enter in full.
 
 \subsection{Does training precision affect transfer?}
 We cast to float32 directly or after rounding to float16, then apply the 0.1--75 Hz bandpass, 50 Hz notch and 200 Hz resampling. Held-out arrays already use float16. We center each lead and set the joint RMS to 0.2, mapping constant windows to zero. Every model receives the same $19\times800$ values in stored order for 30 epochs at $5\times10^{-4}$. CNNs omit temporal pooling. DenseNet-121 uses microbatches of 16 here and 64 with pooling, changing batch normalization across representations.
@@ -14,17 +17,24 @@ We cast to float32 directly or after rounding to float16, then apply the 0.1--75
 
 We vary one factor from the rounded arm. CNNs can start from random weights. Omitting bandpass and notch retains resampling with anti-aliasing. The lead-order controls use a random permutation per seed shared across models, epochs and sites, or the historical regional order. BrainPro's lead and region indices follow the electrodes.
 
-\subsection{Does the 30-epoch budget truncate learning?}
-We restore the original adapters and scales. Seed 0 screens three rates per family. From epoch 40 we stop if 20 epochs pass without an AP gain exceeding 0.001 over the last qualifying best, or cap at 90. A validation plateau does not establish global convergence.
 
-\begin{table}[ht]
-\centering
-\caption{\textbf{Completed development runs on seed 0.} Best validation AP (\%) by epoch 30 and over the full run.}
-\label{tab:duration}
-\durationtable
+\begin{table}[h]
+\centering\small
+\caption{\textbf{Common inputs and precision at all four external hospitals.} Five-seed means in percent. These models were trained at Xiehe. We use the same 19 channels, filter, scale, order and float16 rounding for each model.}
+\label{tab:hospitalmatched}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Xi'an} & \multicolumn{2}{c}{Qilu} & \multicolumn{2}{c}{Tiantan} & \multicolumn{2}{c}{Chifeng}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Model & F1 & AUROC & F1 & AUROC & F1 & AUROC & F1 & AUROC\\
+\midrule
+\matchedrows
+\bottomrule
+\end{tabular*}
 \end{table}
 
-We maximize mean best AP within each family, favoring smaller rates in ties. Seeds 1, 2, 3 and 42 test selected and base rates. Both budgets retain their own source cutoffs.
+\paragraph{Longer runs.}
+For within-model comparisons only, the original precision and gain return, with ten-sample pooling and regional order for CNNs and filtered 200 Hz signals for EEG encoders. Seed 0 screens three rates per family by mean peak AP. Seeds 1, 2, 3 and 42 compare selected and base rates. After 40 epochs we stop at 20 epochs without a 0.001 AP gain. Two of 32 fits reach the 90-epoch cap first. This rule cannot establish global convergence.
 
 \input{precision_analysis}
 \clearpage

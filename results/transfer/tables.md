@@ -1,4 +1,6 @@
-# EEG transfer across five hospitals
+# Archived five-hospital results
+
+**Historical analysis only.** The 195 fits used different adapters and a training precision cue correlated with the label. They are excluded from the [current paper](../../paper/main.pdf). See the [direct study](../direct/README.md).
 
 Each entry is a percentage, reported as the mean ± sample SD over seeds 0, 1, 2, 3 and 42. The source checkpoint maximizes Xiehe validation AP over 30 epochs for each run. Its F1 threshold stays fixed at all four sites. The primary analysis excludes the affected Chifeng directory and redundant Xi’an windows. Each hospital receives equal weight.
 

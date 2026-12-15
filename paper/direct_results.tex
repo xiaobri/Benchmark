@@ -1,0 +1,130 @@
+\section{What Changes When Channels Move Apart?}
+\label{sec:results}
+
+\subsection{Discrimination on the original signals}
+Table~\ref{tab:public} evaluates classifiers trained directly on the task in each block. The vEpiSet and CHB-MIT tasks supply many windows per person. Kural supplies only one. F1 depends on both score ordering and the validation cutoff, and AP depends on positive prevalence \citep{saito2015}. For that reason we study the timing perturbations through AUROC and use the same fixed predictors in both conditions.
+
+DenseNet-121 has the highest mean AUROC on vEpiSet-84 (89.86) and CHB-MIT (75.29). On Kural, CBraMod (73.33) and DenseNet-121 (73.01) differ by just 0.32 points. The order also depends on the metric. On CHB-MIT, EfficientNetV2-S has the highest F1 even though DenseNet-121 has the highest AP and AUROC.
+
+\subsection{A loss of advantage versus a reversal}
+Table~\ref{tab:interaction} compares the two families. Each gap uses the same participants and checkpoints before and after the timing intervention. Figure~\ref{fig:contrasts} shows how each model pair contributes.
+
+\paragraph{A large initial lead survives on vEpiSet.}
+On the full cohort, the CNNs lead by 15.49 points under joint shifts and by 13.97 under independent shifts. The interaction is $-1.52$ points with a paired interval of $[-6.18,+2.48]$. DenseNet-121 actually gains 1.10 points relative to BrainPro. On the screened subset the gap falls from 10.14 to 5.72. Neither cohort shows a reversal in any seed. Both the training and test subjects change between cohorts, so the difference between estimates cannot be attributed to screening alone.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{direct_interactions.pdf}
+\caption{\textbf{The family contrast can hide different model responses.} Each point shows the change in a CNN's AUROC advantage over an EEG encoder when the channels move independently. Diamonds compare the two family means. Bars show central 95\% paired participant intervals. The last panel uses the screened transfer cohort.}
+\label{fig:contrasts}
+\end{figure*}
+
+\paragraph{One task produces different answers for the two CNNs.}
+On Kural the family gap moves from $+2.22$ to $-2.90$ points, yet only two of five training seeds reverse. The interaction of $-5.12$ points has a paired interval of $[-11.00,+0.75]$. EfficientNetV2-S loses 8.24 points relative to its joint shift. DenseNet-121 gains 0.75, almost the same as CBraMod's 0.74. Their pairwise interaction is only $+0.01$ points. A family average alone would obscure this counterexample.
+
+\paragraph{The clearest separation occurs on CHB-MIT.}
+EfficientNetV2-S and DenseNet-121 lose 11.84 and 17.25 points. CBraMod and BrainPro lose 0.33 and 1.07 points (Table~\ref{tab:individual}). All four pairwise intervals lie below zero. The family gap falls by 13.84 points, leaving a mean difference of just $-0.22$. Each CNN drops below CBraMod in four seeds and below BrainPro in only one. The choice of comparator matters even on the task with the strongest interaction.
+
+\subsection{Does the intervention move scores or change accuracy?}
+A classifier already near chance has little useful ordering to lose. In an exploratory analysis added after inspecting AUROC, we measure how far a prediction moves in the distribution of scores for the same test fold, without using the labels (Table~\ref{tab:checks}). For Kural, independent shifts increase mean rank displacement by 11.69 and 11.85 percentile points for EfficientNetV2-S and DenseNet-121, respectively. The similar displacement has different consequences for discrimination. More movement need not imply a larger loss of AUROC.
+
+\paragraph{Absolute position matters too.}
+BrainPro achieves 69.67 AUROC on the original Kural segments and 55.45 after a joint shift. The marked transient is centered in the original examples. Moving it changes this positional cue even when every channel moves together. Comparing only original and independent conditions would attribute both changes to disrupted alignment.
+
+\paragraph{What replicates across tasks?}
+For each model we subtract mean rank displacement under joint shifts from that under independent shifts. The CNN average exceeds the EEG encoder average by 8.22 percentile points on vEpiSet-84, 11.75 on Kural and 14.25 on CHB-MIT. This difference stays positive for each seed averaged over draws, and after removing any single test participant and reranking (Table~\ref{tab:ranks}). These are descriptive checks on the same fitted models. Selecting this diagnostic after inspecting results makes independent confirmation important.
+
+\paragraph{Within-person discrimination.}
+Patients with different event rates may also differ in background activity. We recompute AUROC within each participant with both labels and weight these people equally. Across all 23 CHB-MIT participants the CNNs lose 14.14 and 20.65 points, versus 1.02 and 1.42 for the EEG encoders. This rules out an explanation based solely on comparisons between participants. Only 11 of 17 test subjects in vEpiSet-84 and five of nine in vEpiSet-47 qualify.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{direct_learning.pdf}
+\caption{\textbf{Validation average precision through training.} Each line averages the prespecified checkpoints across seeds and, where applicable, folds. We choose a checkpoint separately for each run. These curves describe the fixed budget and do not establish that any model reached its optimum.}
+\label{fig:training}
+\end{figure*}
+
+\section{External Validation on Hospital EEG}
+\label{sec:hospitals}
+\paragraph{Source and target roles.}
+We freeze the 20 vEpiSet-47 classifiers and evaluate the same weights on five private hospital exports. Xiehe contributes a separate same-center sample because it also collected vEpiSet. We report Xi'an, Qilu, Tiantan and Chifeng as geographic transfer sites. The four-site mean excludes Xiehe. All five hospitals retain their exported binary labels. Neither an IED nor an ictal endpoint can be inferred from the labels alone.
+
+\paragraph{A fixed test panel.}
+We retain every positive and sample 2,048 negatives without replacement at each hospital. The resulting 23,343 windows come from a frame of 859,258 after exclusions (Appendix~\ref{app:transfer}). All architectures and seeds see exactly the same sample. We use a single paired offset draw at each hospital and resample recording directories. This analysis is conditional on both the sample and the offsets. We do not estimate a deployment threshold or a clinical false alarm rate from these panels.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Frozen vEpiSet-47 checkpoints on hospital windows.} The four model columns show unperturbed AUROC in percent. The interaction is the change in the family gap. Intervals resample recording directories. The last column counts seeds with negative interactions. Xiehe is the same-center check, excluded from the geographic mean.}
+\label{tab:external}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Site & EfficientNet & DenseNet & CBraMod & BrainPro & Interaction & 95\% interval & Seeds\\
+\midrule
+\externalrows
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{direct_sites.pdf}
+\caption{\textbf{Timing response at the five hospitals.} Each segment joins one model's joint and independent AUROCs for one training seed. A leftward movement lowers discrimination. Each model has five segments in seed order. The dashed line marks chance.}
+\label{fig:sites}
+\end{figure*}
+
+\paragraph{Geographic transfer.}
+The mean CNN lead falls from $+6.42$ to $-1.32$ points across the four hospitals (Table~\ref{tab:external}). All five seeds give a negative interaction at every site. The four-site mean ranking reverses in three seeds. At Qilu the CNNs retain a 2.67-point advantage. At Chifeng they already trail by 2.10 points under joint shifts. The same direction of change can therefore occur with either family ahead (Figure~\ref{fig:sites}).
+
+The two EEG encoders also respond differently. Across these four sites CBraMod changes by $+0.10$ points while BrainPro loses 2.95. The two CNNs lose 9.40 and 8.94 points. At Xiehe the family interaction is $-6.10$ points. The exploratory rank displacement contrast is positive at all five hospitals and averages 10.67 percentile points over the four geographic sites.
+
+\section{What the Controls Explain}
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{CHB-MIT with the reference constraints preserved.} AUROC change in points when three connected groups move separately instead of together. The last row compares family means.}
+\label{tab:component}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Model & Change & 95\% interval\\
+\midrule
+\componentrows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Does the CHB-MIT result depend on the reference?}
+Reconstructing channels from bipolar differences forces a zero sum in each of three groups. Moving channels independently violates these constraints. In a follow-up control, we rotate all channels on the left together, all on the right together and the midline together. This preserves all three sums. The CNN lead falls from 13.62 to 7.69 points (Table~\ref{tab:component}). All five seeds show a reduction and none reverses. Breaking the constraints is therefore unnecessary for a sensitivity gap. The smaller effect could reflect preserved within-group timing, preserved reference structure or both.
+
+\paragraph{A precision shortcut is possible.}
+In the private Xiehe training export, 98.81\% of positives and no negatives are float32. Held-out windows are float16. A model could learn that difference without learning a clinical pattern. The 195 historical fits combined this precision cue with different input adapters. We exclude those runs from the main comparison and all timing estimates in this paper.
+
+\paragraph{Removing the precision cue.}
+In a separate controlled study (Appendix~\ref{app:refits}) we train at Xiehe, using the restricted validation split and common preprocessing across all four models. We round every training signal to float16 before filtering and compare it with the original precision. On all 698,052 windows at the four external hospitals, rounding changes the EfficientNetV2-S lead over CBraMod from 16.60 to 15.22 F1 points. This result applies to the common adapter. It cannot establish what a historical run learned.
+
+\paragraph{The role of ImageNet initialization.}
+Keeping this rounded input fixed, we replace ImageNet initialization with random weights. Mean external F1 falls from 33.35 to 15.60 for EfficientNetV2-S and from 30.64 to 26.12 for DenseNet-121. CBraMod scores 18.13. The random EfficientNetV2-S trails CBraMod in four seeds while the random DenseNet-121 leads in all five. Pretraining helps both CNNs at this budget. Its removal changes the ordering for one CNN. This comparison concerns intact performance and does not show that pretraining caused the timing response.
+
+\paragraph{Input and optimization controls.}
+Removing the bandpass and notch lowers F1 by 3.97 points for CBraMod and 2.83 for BrainPro. Random lead order changes mean F1 by $-1.32$ to $+0.43$ points. A fixed reordering preserves simultaneity, so this control differs from independently shifting channels at test time. In a separate within-model duration experiment, extending checkpoint search at the base learning rate changes mean F1 by $+0.30$ to $+2.43$ points. The rate chosen by source validation helps BrainPro but hurts the other three models on average. These comparisons use the same schedule within each pair. They do not make the public budgets in Figure~\ref{fig:training} optimal.
+
+\section{Discussion}
+These four networks differ most consistently in how much they reorder examples. Whether that reordering costs AUROC depends on which positive--negative pairs exchange places. Kural makes the distinction concrete. The two CNNs move scores by similar amounts, but only EfficientNetV2-S loses substantial discrimination. On CHB-MIT both CNNs lose substantially more than either EEG encoder. A universal ranking reversal is inconsistent with the observed seed and task variation.
+
+\paragraph{What does a fixed budget leave unresolved?}
+On CHB-MIT, CBraMod's mean validation AP rises from 30.39 to 37.88 over the final quarter, with 17 of 25 selections at the last update. On vEpiSet-84, BrainPro's mean AP rises from 39.51 to 47.53 and all five runs select the last update. The same pattern also occurs in a CNN. DenseNet-121 selects the last checkpoint in 15 of 25 Kural fits. These trajectories leave open whether a longer search would narrow the gap or change sensitivity. Equal updates give each classifier the same examples and the same number of chances to select a checkpoint.
+
+\paragraph{Which features might matter?}
+A two-dimensional convolution spanning adjacent rows can respond to a sharp deflection repeated at the same time on neighboring leads. Independent rotations remove such a pattern while retaining its components. An encoder pooling evidence over several channel tokens could retain a response to each component. This account predicts a difference in score movement even when class order changes little. Our comparisons conflate architecture, pretraining and readout, so they cannot distinguish that account from differences in position encoding or optimization.
+
+\paragraph{Limits on interpretation.}
+Circular shifts preserve within-lead spectra and leave alignment intact under a common rotation. Independently moving leads also separates artifacts and changes cross-channel reference relationships. Even the temporal boundary introduced by the rotation can become a cue. The CHB-MIT projection adds another dependency. A model response to this test cannot establish sensitivity to neural connectivity. We also cannot rule out exposure to particular datasets during foundation-model pretraining.
+
+\paragraph{What can be reproduced.}
+All three tasks have an end-to-end path from public recordings to test scores. The full vEpiSet analysis requires no hospital data. Reproducing the screened subset additionally requires its authorized membership list. The hospital analysis requires restricted data. Our released material includes selection histories, fold-level estimates, offset-level tests and the tools for computing paired intervals from local scores.
+
+\section*{Impact Statement}
+The authors confirm that the secondary analysis met applicable ethics review and informed consent requirements at all five hospitals (Appendix~\ref{app:integrity}). We release aggregate results and code. The hospital exports lack traceable physical units, clinical decision criteria and complete patient links. The results cannot establish a safe alarm rate or clinical performance for an individual.
+
+\section*{AI Disclosure Statement}
+We used OpenAI Codex to implement and test experiments, audit data and aggregate statistics, check literature, prepare figures and edit this paper.
