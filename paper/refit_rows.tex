@@ -5,7 +5,7 @@ In separate matched refits, rounding training signals to float16 before filterin
 In a separate study with common preprocessing and five paired seeds, EfficientNetV2-S led CBraMod in 20 of 20 hospital--seed comparisons after rounding. Their mean F1 gap was 15.22 points (Figure~\ref{fig:precision_sites}). At the base rate, the longer checkpoint search changed external F1 by \(+0.30\) to \(+2.43\) points.%
 }
 \newcommand{\refitcontrols}{%
-The CNN ranking also depends on the protocol. EfficientNetV2-S led DenseNet-121 by 4.68 F1 points with original precision and 2.71 after rounding. Both orders reverse Table~\ref{tab:source}. The refits changed preprocessing and the validation split together, so we cannot separate their contributions. Random CNN initialization changed mean external F1 by \(-17.75\) to \(-4.52\) points. Omitting the bandpass and notch changed mean external F1 by \(-3.97\) to \(+0.65\) points. Random lead order changed mean external F1 by \(-1.32\) to \(+0.43\) points. With longer searches, changing to the family-selected rate shifted F1 by \(-3.34\) to \(+3.37\) points.%
+The CNN ranking also depends on the protocol. EfficientNetV2-S led DenseNet-121 by 4.68 F1 points with original precision and 2.71 after rounding. Both orders reverse Table~\ref{tab:source}. The refits changed preprocessing and the validation split together, so we cannot separate their contributions. Random CNN initialization changed mean external F1 by \(-17.75\) to \(-4.52\) points. Omitting the bandpass and notch changed mean external F1 by \(-3.97\) to \(+0.65\) points. Random lead order changed mean external F1 by \(-1.32\) to \(+0.43\) points. Regional lead order changed mean external F1 by \(-0.96\) to \(+0.75\) points. With longer searches, changing to the family-selected rate shifted F1 by \(-3.34\) to \(+3.37\) points.%
 }
 \newcommand{\roundedtable}{%
 \begingroup\small\centering
@@ -58,6 +58,7 @@ DenseNet-121 & Rounded vs. original & 5 & \(+1.71\pm1.05\) & \(+0.20\pm1.89\) & 
 DenseNet-121 & Random vs. ImageNet & 5 & \(-4.52\pm3.13\) & \(-2.35\pm3.36\) & \(-2.95\pm3.02\) \\
 DenseNet-121 & No bandpass or notch & 5 & \(+0.65\pm3.73\) & \(+0.06\pm2.20\) & \(+0.21\pm2.56\) \\
 DenseNet-121 & Random order & 5 & \(+0.43\pm4.70\) & \(-0.01\pm1.66\) & \(+0.95\pm4.01\) \\
+DenseNet-121 & Regional order & 5 & \(+0.15\pm1.84\) & \(+0.59\pm1.40\) & \(-0.43\pm1.64\) \\
 DenseNet-121 & Longer at base rate & 4 & \(+0.78\pm0.91\) & \(+1.18\pm1.54\) & \(+1.26\pm1.47\) \\
 DenseNet-121 & Longer at selected rate & 4 & \(+1.03\pm2.07\) & \(+0.76\pm1.52\) & \(+0.84\pm1.67\) \\
 DenseNet-121 & Selected vs. base rate & 4 & \(-3.34\pm4.63\) & \(-1.38\pm2.90\) & \(-2.85\pm3.11\) \\
