@@ -16,3 +16,7 @@
 | [Appendix G](main.pdf#page=20) | All five seeds for every configuration by hospital, with [F1](all_f1.pdf) and [AUROC](all_auroc.pdf) |
 
 [Browse the original models and their scores](../results/transfer/tables.md). The 195 original training runs appear in panel C of both main tables. Differences in storage precision and preprocessing limit their interpretation. The public timing comparison and the four matched refits occupy panels A and B respectively.
+
+## Figure 1 artwork
+
+The [editable SVG](direct_overview.svg) keeps labels as text and embeds the [EEG cap illustration](eeg_cap.png). The portrait is AI-generated. The [plotting code](../tools/timing_overview.py) draws the synthetic traces and reads the model changes and paired intervals from the [public results](../results/direct/public.csv). Run `python tools/direct_figures.py` from the repository root to regenerate the figures with [the paper fonts](../DIRECT.md#7-build-and-check-the-paper-from-the-released-summaries).

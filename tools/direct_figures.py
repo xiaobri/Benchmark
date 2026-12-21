@@ -1,13 +1,12 @@
 """Publication figures for the directly trained models, using aggregate data only."""
 from __future__ import annotations
 
-from pathlib import Path
-
 import matplotlib as mpl
 import numpy as np
 
 from direct_report import HOSPITALS, LABEL, MODELS, PAIRS, PANELS, ROOT, num, read, verify
 from figure_style import INK, META, MUTED, RULE, paper_figure, plt
+from timing_overview import timing_figure
 
 WARM = "#B2482E"
 COOL = "#006F78"
@@ -31,75 +30,17 @@ def clean(ax):
     ax.tick_params(axis="x", which="both", length=0, labelsize=7.8, pad=3, colors=MUTED)
 
 
-def heading(fig, x, y, title, size=9.1):
-    fig.text(x,y,title,ha="left",va="center",size=size,color=INK,weight="bold")
-
-
 def rule(fig, x, y, u, v):
     fig.add_artist(mpl.lines.Line2D([x,u],[y,v],transform=fig.transFigure,
                                     color=RULE,lw=.66))
 
 
-def sketch(ax, shifts: list[float]) -> None:
-    """A schematic, with the same signal and a shared first-lead displacement."""
-    ax.set_xlim(0,1)
-    ax.set_ylim(-.58,2.68)
-    ax.axis("off")
-    ts = np.arange(360)/360
-    for i,loc in enumerate(shifts):
-        t = (ts-loc+.5)%1-.5
-        y = (.068*np.sin(2*np.pi*(9+i)*t+.7*i)+.037*np.cos(2*np.pi*15*t)
-             +.06*np.sin(2*np.pi*3*t+i) +.48*np.exp(-.5*(t/.011)**2)
-             -.285*np.exp(-.5*((t-.029)/.021)**2))
-        center = 2-i
-        ax.plot(ts,center+y,color=GRAY,lw=.83)
-        ix = (t>=-.031) & (t<.07)
-        ax.plot(ts[ix],center+y[ix],color=WARM,lw=1.25)
-        ax.plot([loc,loc],[center-.39,center+.56],color=WARM,lw=.5,alpha=.4)
-    if len(set(shifts))==1:
-        ax.axvspan(shifts[0]-.035,shifts[0]+.045,facecolor=WARM,alpha=.09,ec=None)
-
-
 def overview(stats: dict) -> None:
-    fig=paper_figure((6.78,2.10))
-    heading(fig,.004,.95,"a   Timing control")
-    heading(fig,.316,.95,"b   AUROC change under independent shifts (points)")
-    rule(fig,.289,.045,.289,.982)
-    for y,title,coords in [(.736,"Shared shift",[.42]*3),
-                           (.328,"Independent shifts",[.42,.76,.19])]:
-        fig.text(.012,y+.058,title,size=8.6,color=INK,va="center")
-        sketch(fig.add_axes([.01,y-.264,.25,.283]),coords)
-    left=.513
-    steps=.166
-    for j,ds in enumerate(PANELS[:3]):
-        x=left+j*steps
-        ax=fig.add_axes([x,.215,.116,.548])
-        clean(ax)
-        ax.set_xlim(-20,7)
-        ax.set_ylim(-.52,3.52)
-        ax.set_xticks([-20,-10,0])
-        ax.tick_params(axis="x", labelsize=7.5)
-        ax.axvline(0,lw=.8,color="#96A0A7",zorder=1)
-        for tick in [-20,-10]:
-            ax.axvline(tick,lw=.38,color=RULE,zorder=0)
-        fig.text(x+.07,.826,TASKS[j],weight="bold",size=8.6,color=INK,va="center",ha="center")
-        for i,m in enumerate(MODELS):
-            y=[3,2.13,.91,.04][i]
-            c=MODEL_COLORS[i]
-            v=num(stats[ds,m],"change")
-            if not -20<=v<=7:
-                raise ValueError("update figure scale")
-            ay=.215+.548*(y+.52)/4.04
-            if j==0:
-                fig.text(.322,ay,SHORT[i],size=8.35,color=c,ha="left",va="center")
-            ax.plot([0,v],[y,y],color=c,lw=2.35,solid_capstyle="butt")
-            ax.scatter([v],[y],s=13,color=c,zorder=2,marker="o" if i<2 else "s",lw=0)
-            fig.text(x+.147,ay,f"{v:+.1f}".replace("-","−"),va="center",ha="right",
-                     color=INK,fontsize=7.95)
-    rule(fig,.315,.488,.992,.488)
-    fig.text(.322,.038,"Negative values indicate lower AUROC than under a shared shift.",
-             fontsize=7.9,color=MUTED,va="center")
-    save(fig,"direct_overview")
+    fig = timing_figure(stats)
+    with mpl.rc_context({"svg.fonttype": "none", "svg.hashsalt": "direct_overview",
+                         "savefig.dpi": 600}):
+        fig.savefig(OUTPUT / "direct_overview.svg", metadata={"Date": None})
+        save(fig, "direct_overview")
 
 
 def contrasts(stats: dict) -> None:

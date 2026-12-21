@@ -188,6 +188,13 @@ def verify_public(pages: list[str]) -> None:
         cells = re.findall(r"[+-]\d+\.\d", line)
         expected = [f"{float(summary[ds, model]['change']):+.1f}" for ds in PANELS[:3]]
         check(cells == expected, (model, "Figure 1", cells, expected))
+    for name, fields in (("Change in CNN lead", ("change",)),
+                         ("95% paired interval", ("change_lo", "change_hi"))):
+        line = next(t for t in first.splitlines() if name in t)
+        cells = re.findall(r"[+-]\d+\.\d{2}", line)
+        expected = [f"{float(summary[ds, 'family'][key]):+.2f}"
+                    for ds in PANELS[:3] for key in fields]
+        check(cells == expected, (name, "Figure 1", cells, expected))
     text = "\n".join(pages)
     direct = tables(summary, estimates)
     names = {1: ("publicfirst", "publicsecond", "matchedsource"), 2: ("effectrows", "matchedrows"),
@@ -214,7 +221,8 @@ def verify_public(pages: list[str]) -> None:
             actual = re.findall(pattern, line.split("]", 1)[0] if key == "componentrows" else line)
             check(desired == actual, (index, prefix, desired, actual))
             count += len(actual)
-    print(f"Verified 12 signed Figure 1 changes and {count} entries across eight tables.")
+    print(f"Verified 12 model changes, three family contrasts and their intervals in Figure 1 "
+          f"and {count} entries across eight tables.")
 
 
 def main() -> None:

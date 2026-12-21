@@ -4,9 +4,12 @@ from __future__ import annotations
 import unittest
 from statistics import mean
 
+import numpy as np
+
 from overview import INTERVENTIONS, CURVES, endpoint_gaps, timing_profiles
 from radars import AXES, LIMITS, profiles
 from study import FINE, MACRO, Study
+from timing_overview import traces
 from transfer import FIVE, SITES, read
 
 
@@ -14,6 +17,16 @@ class FigureTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.study = Study()
+
+    def test_figure_one_uses_paired_circular_shifts(self) -> None:
+        shared, independent = traces()
+        self.assertEqual(shared.shape, (3, 800))
+        np.testing.assert_array_equal(shared[0], independent[0])
+        shifts = independent.argmax(axis=1) - shared.argmax(axis=1)
+        self.assertEqual(len(set(shifts)), 3)
+        for original, shifted, offset in zip(shared, independent, shifts):
+            self.assertEqual(offset % 4, 0)
+            np.testing.assert_array_equal(np.roll(original, offset), shifted)
 
     def test_overview_paired_timing_curve(self) -> None:
         profiles = timing_profiles()
