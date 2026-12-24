@@ -6,15 +6,15 @@ We revisited the 26 configurations in Table 1C with a cited publication year aft
 
 ## Five-hospital profiles
 
-[Figure 5](../../paper/tuning_profiles.pdf) groups the 26 configurations by family. Each signed number under a model is the change in the four-site mean F1 in percentage points. The Xiehe validation score is shown on the top spoke and excluded from that mean. The two appendix figures show all five site changes, computed before rounding.
+[Figure 5](../../paper/tuning_profiles.pdf) compares four model families. At each hospital we average each configuration's F1 over five seeds, then give every configuration in the family equal weight. The four-site mean excludes Xiehe, shown on the top axis. Changes use unrounded scores. [Appendix H](../../paper/main.pdf#page=23) gives the five hospital changes for each of the 26 configurations.
 
-| Configuration family | Higher four-site mean | Higher at all four | Site-level results |
-|---|---:|---:|---|
-| ImageNet backbones | 2/2 | 2/2 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
-| Frozen encoders with linear probes | 9/10 | 2/10 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
-| Classifiers trained from scratch | 7/7 | 5/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
-| Fine-tuned EEG encoders | 4/7 | 2/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
-| **Total** | **22/26** | **11/26** | |
+| Configuration family | Four-site F1 (%) before → after | Change (pp) | Higher four-site mean | Higher at all four | Individual profiles |
+|---|---:|---:|---:|---:|---|
+| ImageNet backbones | 21.76 → 27.25 | +5.49 | 2/2 | 2/2 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
+| Frozen encoders with linear probes | 7.70 → 8.77 | +1.07 | 9/10 | 2/10 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
+| Classifiers trained from scratch | 7.28 → 12.82 | +5.54 | 7/7 | 5/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
+| Fine-tuned EEG encoders | 13.06 → 14.27 | +1.21 | 4/7 | 2/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
+| **All 26 configurations** | **10.11 → 12.76** | **+2.65** | **22/26** | **11/26** | |
 
 ## Five-seed comparison
 

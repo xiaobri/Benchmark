@@ -215,7 +215,6 @@ def verify_profiles(pages: list[str]) -> None:
     for row in rows:
         families[row["family"]].append(row["model"])
     vision, scratch, finetune, probes = families.values()
-    ordered = vision + probes + scratch + finetune
     labels = {re.escape(r["label"]) for r in rows}
     model_pattern = re.compile(r"(?<!\S)(?:" + "|".join(sorted(labels)) + r")(?!\S)")
 
@@ -228,12 +227,33 @@ def verify_profiles(pages: list[str]) -> None:
               (number, "configuration order"))
         return graph
 
-    graph = graph_text(5, ordered)
-    check(re.findall(r"[+-]\d+\.\d+", graph) ==
-          [f"{by_model[m]['delta_external_f1_pp']:+.2f}" for m in ordered],
-          "Figure 5 external changes")
-
     # Poppler reads each row from top to bottom and each pair of spokes from left to right.
+    def site_labels(width: int) -> list[str]:
+        return ["Xiehe (val.)"] * width + ["Chifeng", "Xi'an"] * width + ["Tiantan", "Qilu"] * width
+
+    site_pattern = re.compile(r"Xiehe \(val\.\)|Chifeng|Xi'an|Tiantan|Qilu")
+    pairs = (("chifeng", "xian"), ("tiantan", "qilu"))
+    graph = graph_text(5, [])
+    groups = (vision, probes, scratch, finetune)
+    headings = ("ImageNet backbones", "Frozen encoders with linear probes",
+                "Classifiers trained from scratch", "Fine-tuned EEG encoders")
+    titles = [f"{title} (n = {len(group)})" for title, group in zip(headings, groups)]
+    lines = [" ".join(line.split()) for line in graph.splitlines() if "(n =" in line]
+    check(lines == [" ".join(titles[:2]), " ".join(titles[2:])], "Figure 5 family headings")
+    check(site_pattern.findall(graph) == site_labels(2) * 2, "Figure 5 hospital order")
+    values = []
+    for row in (groups[:2], groups[2:]):
+        for group in row:
+            values.append(f"{mean(by_model[m]['delta_f1_pp'] for m in group):+.2f}")
+        for pair in pairs:
+            for group in row:
+                values.extend(f"{mean(gains[m][h] for m in group):+.2f}" for h in pair)
+        for group in row:
+            for key in ("baseline_external_f1", "external_f1"):
+                values.append(f"{100 * mean(by_model[m][key] for m in group):.2f}")
+            values.append(f"{mean(by_model[m]['delta_external_f1_pp'] for m in group):+.2f}")
+    check(re.findall(r"[+-]?\d+\.\d+", graph) == values, "Figure 5 site changes and four-site means")
+
     layouts = {10: (vision, probes, (2, 4, 3, 3)), 11: (scratch, finetune, (4, 3, 4, 3))}
     for number, (first, second, widths) in layouts.items():
         names = first + second
@@ -252,19 +272,18 @@ def verify_profiles(pages: list[str]) -> None:
         for width in widths:
             models = names[start:start + width]
             start += width
-            sites.extend(["Xiehe (val.)"] * width + ["Chifeng", "Xi'an"] * width
-                         + ["Tiantan", "Qilu"] * width)
+            sites.extend(site_labels(width))
             expected.extend(by_model[m]["delta_f1_pp"] for m in models)
-            for pair in (("chifeng", "xian"), ("tiantan", "qilu")):
+            for pair in pairs:
                 expected.extend(gains[m][h] for m in models for h in pair)
             expected.extend(by_model[m]["delta_external_f1_pp"] for m in models)
-        check(re.findall(r"Xiehe \(val\.\)|Chifeng|Xi'an|Tiantan|Qilu", graph) == sites,
-              (number, "hospital order"))
+        check(site_pattern.findall(graph) == sites, (number, "hospital order"))
         printed = [f"{x:+.3f}" if 0 < abs(x) < .005 else f"{x:+.2f}" for x in expected]
         check(re.findall(r"[+-]\d+\.\d+", graph) == printed, (number, "site and mean changes"))
         counts = [sum(x > 0 for x in gains[m].values()) for m in names]
         check(re.findall(r"(\d)/4 sites", graph) == list(map(str, counts)), (number, "site counts"))
-    print("Verified 26 overview profiles, 130 hospital changes, 26 external means and 26 site counts.")
+    print("Verified four family profiles and 26 appendix profiles, "
+          "including 150 hospital changes, 30 external changes and 26 site counts.")
 
 
 def verify_public(pages: list[str]) -> None:

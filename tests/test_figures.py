@@ -12,7 +12,7 @@ from study import FINE, MACRO, Study
 from timing_overview import traces
 from transfer import FIVE, SITES, read
 from tuning import load
-from tuning_figure import AXES as TUNING_AXES, GROUPS, profiles as tuning_profiles
+from tuning_figure import AXES as TUNING_AXES, GROUPS, family_profiles, profiles as tuning_profiles
 
 
 class FigureTests(unittest.TestCase):
@@ -81,7 +81,8 @@ class FigureTests(unittest.TestCase):
                     expected = float(paired[encoder, MACRO, metric]["mean_change"])
                     self.assertAlmostEqual(delta, 100 * expected, places=6)
 
-    def test_tuning_spokes_against_seed_records(self) -> None:
+    @staticmethod
+    def tuning_seed_scores() -> tuple[dict, dict]:
         baseline = {}
         for r in read("external"):
             if r["view"] == "record":
@@ -90,6 +91,10 @@ class FigureTests(unittest.TestCase):
                 baseline[m, r["site"], seed] = float(r["f1"])
         fitted = {(r["model"], r["site"], int(r["seed"])): float(r["f1"])
                   for r in load("confirmation")}
+        return baseline, fitted
+
+    def test_tuning_spokes_against_seed_records(self) -> None:
+        baseline, fitted = self.tuning_seed_scores()
         data = tuning_profiles()
         self.assertEqual(TUNING_AXES, ("xiehe", "xian", "qilu", "tiantan", "chifeng"))
         self.assertEqual(len(data), 26)
@@ -100,6 +105,22 @@ class FigureTests(unittest.TestCase):
         self.assertEqual(sum(p.change[1:].mean() > 0 for p in data.values()), 22)
         self.assertEqual(sum((p.change[1:] > 0).all() for p in data.values()), 11)
         self.assertEqual(data["labram"].external, "−0.50 pp  ·  3/4 sites")
+
+    def test_family_profiles_average_all_configurations_equally(self) -> None:
+        records = self.tuning_seed_scores()
+        rows = load("table2")
+        vision, scratch, finetune, probes = dict.fromkeys(r["family"] for r in rows)
+        overview = family_profiles(tuning_profiles())
+        self.assertEqual([p.family for p in overview], [vision, probes, scratch, finetune])
+        for profile in overview:
+            with self.subTest(family=profile.family):
+                models = [r["model"] for r in rows if r["family"] == profile.family]
+                expected = [[100 * mean(scores[m, site, s] for m in models for s in FIVE)
+                             for site in TUNING_AXES] for scores in records]
+                self.assertEqual(profile.scores.shape, (2, 5))
+                np.testing.assert_allclose(profile.scores, expected, atol=1e-6, rtol=0)
+        self.assertEqual([round(float(p.change[1:].mean()), 2) for p in overview],
+                         [5.49, 1.07, 5.54, 1.21])
 
     def test_tuning_groups_cover_table_two_once(self) -> None:
         rows = load("table2")

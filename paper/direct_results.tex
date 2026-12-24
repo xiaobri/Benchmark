@@ -78,7 +78,7 @@ The CNNs lose 9.40 and 8.94 points on average, versus changes of $+0.10$ for CBr
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.97\linewidth]{tuning_profiles.pdf}
-\caption{\textbf{Hospital F1 before and after tuning for all 26 configurations.} Points show five-seed means. Signed values give the change in mean F1 across the four external sites in percentage points. Appendix~\ref{app:tuningprofiles} shows each site's change.}
+\caption{\textbf{Hospital F1 by model family.} Each axis averages five-seed F1 equally across the $n$ configurations. Changes are in percentage points. Four-site means exclude Xiehe. Appendix~\ref{app:tuningprofiles} shows all 26 configurations.}
 \label{fig:tuning}
 \end{figure*}
 
@@ -111,7 +111,7 @@ Random initialization lowers four-site F1 for EfficientNetV2-S (33.35 to 15.60) 
 Removing bandpass and notch filters costs CBraMod 3.97 points and BrainPro 2.83. Fixed channel permutations preserve synchrony and change F1 by $-1.32$ to $+0.43$ points. Longer search at the base rate adds 0.30--2.43 points. Validation-selected rates help only BrainPro on average (Table~\ref{tab:paired_refits}).
 
 \paragraph{Do tuning gains transfer?}
-Of 26 configurations, 24 improved at Xiehe and 22 on the four-site mean (average gains of 6.44 and 2.65 points, Table~\ref{tab:tuned}). Only 11 improved at every external site (Figures~\ref{fig:tuning}, \ref{fig:visionprobes} and~\ref{fig:scratchft}). For fine-tuned LaBraM, a 7.80-point drop at Tiantan outweighed gains at three sites, lowering the mean by 0.50.
+Of 26 configurations, 24 improved at Xiehe and 22 on the four-site mean (average gains of 6.44 and 2.65 points, Table~\ref{tab:tuned}). Four-site gains ranged from 1.07 to 5.54 points across families (Figure~\ref{fig:tuning}). Only 11 configurations improved at all four sites (Figures~\ref{fig:visionprobes} and~\ref{fig:scratchft}). Fine-tuned LaBraM gained at three sites, but a 7.80-point loss at Tiantan cut its mean by 0.50.
 
 \section{Discussion}
 The most consistent difference is how much the networks reorder examples. AUROC changes only when positive and negative examples change relative order. On Kural both CNNs move scores by similar amounts, but only EfficientNetV2-S loses substantial discrimination. On CHB-MIT both CNNs lose more than either EEG encoder.
