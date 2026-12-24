@@ -4,6 +4,18 @@
 
 We revisited the 26 configurations in Table 1C with a cited publication year after 2023 and a mean Xiehe validation F1 below 60%. A fine-tuned encoder and a frozen probe are separate configurations. Every eligible configuration appears below, including those that declined.
 
+## Five-hospital profiles
+
+[Figure 5](../../paper/tuning_profiles.pdf) groups the 26 configurations by family. Each signed number under a model is the change in the four-site mean F1 in percentage points. The Xiehe validation score is shown on the top spoke and excluded from that mean. The two appendix figures show all five site changes, computed before rounding.
+
+| Configuration family | Higher four-site mean | Higher at all four | Site-level results |
+|---|---:|---:|---|
+| ImageNet backbones | 2/2 | 2/2 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
+| Frozen encoders with linear probes | 9/10 | 2/10 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
+| Classifiers trained from scratch | 7/7 | 5/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
+| Fine-tuned EEG encoders | 4/7 | 2/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
+| **Total** | **22/26** | **11/26** | |
+
 ## Five-seed comparison
 
 Positive-class F1 is in percent. Tuned scores show mean ± sample SD. Each change is in percentage points and uses the values before display rounding. The four-site score gives Xi’an, Qilu, Tiantan and Chifeng equal weight within each seed.

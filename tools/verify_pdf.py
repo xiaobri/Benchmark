@@ -126,7 +126,8 @@ def verify_fonts() -> None:
     paper = ROOT / "paper"
     roman = {"TimesNewRomanPSMT", "TimesNewRomanPS-BoldMT"}
     figures = ("direct_overview", "direct_interactions", "direct_learning", "direct_sites", "tuning_profiles",
-               "precision_sites", "refit_learning", "all_f1", "all_auroc")
+               "precision_sites", "refit_learning", "all_f1", "all_auroc",
+               "tuning_profiles_vision_probes", "tuning_profiles_scratch_finetune")
     for name in figures:
         check(embedded_fonts(paper / (name + ".pdf")) == roman, (name, "Times New Roman"))
     check(roman <= embedded_fonts(paper / "main.pdf"), "compiled figure fonts")
@@ -201,9 +202,7 @@ def verify_tuned(pages: list[str]) -> None:
 
 
 def verify_profiles(pages: list[str]) -> None:
-    """Read the signed values in the order in which Poppler sees the printed spokes."""
-    page = next(p for p in pages if "Figure 5. Hospital F1" in p)
-    graph = page.split("Figure 5.")[0]
+    """Check the overview and both detail pages against the underlying Table 2 records."""
     rows, hospitals = summaries()
     original = {(r["model"], r["site"]): float(r["mean"]) for r in read("distributions")
                 if r["metric"] == "f1"}
@@ -211,22 +210,61 @@ def verify_profiles(pages: list[str]) -> None:
     by_model = {r["model"]: r for r in rows}
     gains = {m: {h: 100 * (tuned[m, h] - original[m, h]) for h in SITES} for m in by_model}
     check(sum(all(x > 0 for x in d.values()) for d in gains.values()) == 11, "all-site gains")
-    names = ("cpubone_b2", "efficientvim_m1", "medgnn", "elm",
-             "cbramod", "brainpro", "labram", "leaf_instruct")
-    labels = re.findall(r"\(([a-h])\) (\S+)", graph)
-    check(labels == [(chr(97+i), by_model[m]["label"]) for i, m in enumerate(names)],
-          "Figure 5 configurations")
-    expected = []
-    for models in (names[:4], names[4:]):
-        expected.extend(by_model[m]["delta_f1_pp"] for m in models)
-        for pair in (("chifeng", "xian"), ("tiantan", "qilu")):
-            expected.extend(gains[m][h] for m in models for h in pair)
-        expected.extend(by_model[m]["delta_external_f1_pp"] for m in models)
-    check(re.findall(r"[+-]\d+\.\d{2}", graph) == [f"{x:+.2f}" for x in expected],
-          "Figure 5 site and external changes")
-    counts = [sum(x > 0 for x in gains[m].values()) for m in names]
-    check(re.findall(r"(\d)/4 sites", graph) == list(map(str, counts)), "Figure 5 site counts")
-    print("Verified 40 hospital changes, eight four-site means and eight site counts in Figure 5.")
+
+    families = defaultdict(list)
+    for row in rows:
+        families[row["family"]].append(row["model"])
+    vision, scratch, finetune, probes = families.values()
+    ordered = vision + probes + scratch + finetune
+    labels = {re.escape(r["label"]) for r in rows}
+    model_pattern = re.compile(r"(?<!\S)(?:" + "|".join(sorted(labels)) + r")(?!\S)")
+
+    def graph_text(number: int, names: list[str]) -> str:
+        caption = re.compile(rf"^\s*(?:Figure|图)\s*{number}\.", re.M)
+        graphs = [caption.split(p, maxsplit=1)[0] for p in pages if caption.search(p)]
+        check(len(graphs) == 1, (number, "profile caption"))
+        graph = graphs[0].replace("’", "'").replace("−", "-")
+        check(model_pattern.findall(graph) == [by_model[m]["label"] for m in names],
+              (number, "configuration order"))
+        return graph
+
+    graph = graph_text(5, ordered)
+    check(re.findall(r"[+-]\d+\.\d+", graph) ==
+          [f"{by_model[m]['delta_external_f1_pp']:+.2f}" for m in ordered],
+          "Figure 5 external changes")
+
+    # Poppler reads each row from top to bottom and each pair of spokes from left to right.
+    layouts = {10: (vision, probes, (2, 4, 3, 3)), 11: (scratch, finetune, (4, 3, 4, 3))}
+    for number, (first, second, widths) in layouts.items():
+        names = first + second
+        graph = graph_text(number, names)
+        expected_groups = []
+        for group in (first, second):
+            mean_up = sum(by_model[m]["delta_external_f1_pp"] > 0 for m in group)
+            all_up = sum(min(gains[m].values()) > 0 for m in group)
+            expected_groups.append((f"{mean_up}/{len(group)}", f"{all_up}/{len(group)}"))
+        printed_groups = re.findall(r"Higher four-site mean\s+(\d+/\d+).*Higher at all four\s+(\d+/\d+)",
+                                    graph)
+        check(printed_groups == expected_groups, (number, "family summaries"))
+        expected = []
+        sites = []
+        start = 0
+        for width in widths:
+            models = names[start:start + width]
+            start += width
+            sites.extend(["Xiehe (val.)"] * width + ["Chifeng", "Xi'an"] * width
+                         + ["Tiantan", "Qilu"] * width)
+            expected.extend(by_model[m]["delta_f1_pp"] for m in models)
+            for pair in (("chifeng", "xian"), ("tiantan", "qilu")):
+                expected.extend(gains[m][h] for m in models for h in pair)
+            expected.extend(by_model[m]["delta_external_f1_pp"] for m in models)
+        check(re.findall(r"Xiehe \(val\.\)|Chifeng|Xi'an|Tiantan|Qilu", graph) == sites,
+              (number, "hospital order"))
+        printed = [f"{x:+.3f}" if 0 < abs(x) < .005 else f"{x:+.2f}" for x in expected]
+        check(re.findall(r"[+-]\d+\.\d+", graph) == printed, (number, "site and mean changes"))
+        counts = [sum(x > 0 for x in gains[m].values()) for m in names]
+        check(re.findall(r"(\d)/4 sites", graph) == list(map(str, counts)), (number, "site counts"))
+    print("Verified 26 overview profiles, 130 hospital changes, 26 external means and 26 site counts.")
 
 
 def verify_public(pages: list[str]) -> None:
@@ -251,7 +289,8 @@ def verify_public(pages: list[str]) -> None:
              9: ("rankrows",), 10: ("profilerows",)}
     captions = list(re.finditer(r"^\s*Table (\d+)\. ", text, re.M))
     check([int(m[1]) for m in captions] == list(range(1, 17)), "table numbering")
-    check(re.findall(r"^\s*Figure (\d+)\. ", text, re.M) == list("123456789"), "figure inventory")
+    check(re.findall(r"^\s*Figure (\d+)\. ", text, re.M) == [str(i) for i in range(1, 12)],
+          "figure inventory")
     count = 0
     for index, keys in names.items():
         body = text[captions[index-1].end():captions[index].start()]
@@ -290,7 +329,7 @@ def main() -> None:
     verify_followup(pages)
     verify_refits(pages)
     verify_precision_pages(pages)
-    print(f"Verified {len(pages)} pages and nine figures with embedded Times New Roman.")
+    print(f"Verified {len(pages)} pages and eleven figures with embedded Times New Roman.")
 
 
 if __name__ == "__main__":

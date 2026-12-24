@@ -117,4 +117,20 @@ $D$ 为负，表示 CNN 的平均优势缩小或劣势扩大。我们对每类�
 \input{direct_appendix}
 \clearpage
 \input{hospital_configurations}
+\clearpage
+\section{逐模型调参前后各医院的 F1}\label{app:tuningprofiles}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.99\linewidth]{tuning_profiles_vision_probes.pdf}
+\captionof{figure}{\textbf{图像预训练骨干网络与冻结编码器的线性探针。}每个顶点为五个种子的阳性类 F1 均值。院名下方为调参后相对统一训练的变化量（百分点）。模型名下方依次为四院等权平均变化量和 F1 提高的外院数，均不含协和。各组标题右侧统计四院均值提高和四家外院均提高的配置数。}
+\label{fig:visionprobes}
+\end{minipage}
+
+\clearpage
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.99\linewidth]{tuning_profiles_scratch_finetune.pdf}
+\captionof{figure}{\textbf{从头训练的分类器与微调的脑电编码器。}每个顶点为五个种子的阳性类 F1 均值。院名下方为调参后相对统一训练的变化量（百分点）。模型名下方依次为四院等权平均变化量和 F1 提高的外院数，均不含协和。各组标题右侧统计四院均值提高和四家外院均提高的配置数。微调的 LEAF-Pretrain 在西安的变化量保留三位小数，以显示方向。}
+\label{fig:scratchft}
+\end{minipage}
 \end{document}

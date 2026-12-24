@@ -116,4 +116,20 @@ We pair participants across conditions in 10,000 bootstrap resamples within each
 \input{direct_appendix}
 \clearpage
 \input{hospital_configurations}
+\clearpage
+\section{Hospital F1 by training configuration}\label{app:tuningprofiles}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.99\linewidth]{tuning_profiles_vision_probes.pdf}
+\captionof{figure}{\textbf{ImageNet backbones and frozen encoders with linear probes.} Each vertex shows positive-class F1 averaged across five seeds. Numbers by hospitals show tuned minus baseline F1 in percentage points. Each model label gives the mean change and number of gains across four external sites, excluding Xiehe. Group headers count configurations with a higher external mean and those that improved at every external site.}
+\label{fig:visionprobes}
+\end{minipage}
+
+\clearpage
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.99\linewidth]{tuning_profiles_scratch_finetune.pdf}
+\captionof{figure}{\textbf{Classifiers trained from scratch and fine-tuned EEG encoders.} Each vertex shows positive-class F1 averaged across five seeds. Numbers by hospitals show tuned minus baseline F1 in percentage points. Each model label gives the mean change and number of gains across four external sites, excluding Xiehe. Group headers count configurations with a higher external mean and those that improved at every external site. We show three decimals for LEAF-Pretrain at Xi'an to retain the sign.}
+\label{fig:scratchft}
+\end{minipage}
 \end{document}
