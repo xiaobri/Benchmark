@@ -2,6 +2,10 @@
 
 [Do Image-Pretrained CNNs Rely More on Cross-Channel EEG Timing?](main.pdf) · [Source](main.tex) · [Reproduction](../DIRECT.md)
 
+[中文版 PDF](zh/main.pdf) · [LaTeX 源码](zh/) · [Overleaf 压缩包](zh/Benchmark-zh-Overleaf.zip?raw=true)
+
+中文版保留了英文原图。将压缩包导入 Overleaf 后，选择 `main.tex` 作为主文件，使用 XeLaTeX 编译。
+
 | Where to look | Evidence |
 |---|---|
 | [Table 1](main.pdf#page=3) | Public F1, AUROC and AP, four matched refits and all 39 original configurations at Xiehe and across external sites |

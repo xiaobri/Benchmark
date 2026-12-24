@@ -1,6 +1,6 @@
 # Do Image-Pretrained CNNs Rely More on Cross-Channel EEG Timing?
 
-[Read the paper](paper/main.pdf) · [Table 2 tuning results](results/tuning) · [Reproduce the public experiments](DIRECT.md) · [All 39 configurations](results/transfer/tables.md) · [Timing results](results/direct) · [Data and ethics](DATASHEET.md)
+[Read the paper](paper/main.pdf) · [中文版 PDF](paper/zh/main.pdf) · [Table 2 tuning results](results/tuning) · [Reproduce the public experiments](DIRECT.md) · [All 39 configurations](results/transfer/tables.md) · [Timing results](results/direct) · [Data and ethics](DATASHEET.md)
 
 What happens when the waves in different EEG channels move out of alignment? We trained **EfficientNetV2-S, DenseNet-121, CBraMod and BrainPro** end to end for three public tasks. Each model sees the same four-second windows, channel order, preprocessing, participant split, training draws and number of validation checks within each task. Each score comparison uses the same fitted model before and after perturbation.
 

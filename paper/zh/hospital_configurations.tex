@@ -1,0 +1,55 @@
+\section{包含 39 项配置的原始医院研究}\label{app:inputs}
+\paragraph{如何阅读表~\ref{tab:source}C 和表~\ref{tab:transfer}C。}
+32 个模型名称中有 7 个同时出现在微调和冻结两种设置下，共计 39 项配置。每一类内按外院平均 F1 排序。每次训练 30 轮，每轮抽样 20,000 次，各类别样本数和学习率与统一条件下的重训相同。若协和验证 AP 多次达到最高值，则取最后一次。每个选定的分类器均对外院保留的 698,052 个窗口评分。方案差异详见表~\ref{tab:hospitalprotocols}。
+
+\paragraph{图像骨干网络与时间序列模型。}
+经 10 点平均池化后，每个通道有 200 个采样点。多数视觉模型采用单通道输入平面，沿电极轴进行反射填充。ViT 和 EfficientViT 将输入缩放至 $224\times224$。TCFormer 针对 50 Hz 序列采用较短的卷积核。TCNet 将脑电卷积前端与空洞时间卷积相结合。EEG Transformer 对跨越全部通道的 20 个分块进行编码。ACTNet-S 在各窗口内进行卷积和注意力计算，再融合结果。后三种模型均为本地实现。LERD 使用下述 200 Hz 输入，并额外加入动力学损失和脉冲损失。SoftShape 使用两个内部专家，负载均衡系数为 0.001。
+
+\paragraph{预训练脑电模型。}
+200 Hz 输入适配器采用 0.1--75 Hz 带通滤波、50 Hz 陷波和重采样。只有存储单位是伏特（V）时，存储值乘以 $10^4$ 才等于以微伏表示的数值除以 100（附录~\ref{app:integrity}）。LEAF 采用稳健缩放和样条插值，将 19 个实测通道映射到 65 通道模板。ELM 接收以 100 Hz 采样的 20 个双极导联信号，其预训练窗口时长为 5 秒。
+
+训练线性探针时，冻结的编码器处于评估模式，采用无仿射变换的归一化、0.3 的训练随机失活率和线性读出层。具体实现包括 NeuroAtlas 编码器~\citep{neuroatlas}。EEGPT 使用平均参考，采样率为 256 Hz。ST-EEGFormer 使用 128 Hz。BSR-VideoMAE-AS 对八个频谱视频标记向量进行池化。REVE 探针逐窗归一化，微调则采用包含无标签输入在内的整条记录的统计量。
+
+\paragraph{数值异常。}
+原始研究仅在微调 REVE 时使用混合精度。种子 0 和 2 分别在第 6 和第 12 轮出现非有限的 logit，我们从上一轮完成时的状态恢复训练。重试时恢复随机状态和运行统计量，再用 FP32 重新计算同一批次。在各自的 4,710 个批次中，分别有 3,783 和 2,833 个批次受到影响。没有剔除或替换任何批次。
+
+\paragraph{可复现性。}
+核验脚本从 5,850 次验证中重建 195 次检查点选择，并按三种评分口径核验 780 次医院评估。从逐样本预测重新计算 AUROC 和 AP 需要使用非公开数据。
+
+\subsection{解读低 F1 得分的参照值}\label{app:trivial}
+当阳性率为 $\pi$ 时，始终预测为阳性的分类器满足 $F_1=2\pi/(1+\pi)$，输出恒定得分的分类器则有 AP 等于 $\pi$。这些数值为解读低分提供参照。我们将每项配置的五种子均值与相应参照值比较。末列统计按所选阈值将全部窗口判为阳性的训练次数。
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{类别不平衡下的工作点。}中间各列统计 39 项配置中满足相应条件的配置数。末列统计各院 195 次运行中满足相应条件的次数。}
+\label{tab:operating}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+医院 & 阳性率（\%） & 全判阳性 F1（\%） & F1 更高 & AP 更高 & 召回率 $<5\%$ & 全判阳性次数 \\
+\midrule
+西安 & 0.23 & 0.46 & 33 & 32 & 11 & 6\\
+齐鲁 & 4.62 & 8.84 & 35 & 39 & 0 & 5\\
+天坛 & 1.31 & 2.60 & 39 & 39 & 0 & 5\\
+赤峰 & 0.73 & 1.46 & 28 & 35 & 16 & 6\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+在赤峰，35 项配置的 AP 超过恒定得分的参照值，但只有 28 项配置的 F1 超过全判阳性的参照值（表~\ref{tab:operating}）。我们保留了将全部窗口判为阳性的 22 次医院评估及其原先在源域选定的阈值。
+
+\clearpage
+\section{五个随机种子的得分分布}\label{app:distributions}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.975\linewidth]{all_f1.pdf}
+\captionof{figure}{\textbf{原始 39 项配置的 F1。}各行顺序与表~\ref{tab:source}C 一致，沿用原始精度和预处理。每个箱体从五次训练结果的第一四分位数延伸至第三四分位数。箱内线段表示中位数，须线延伸至极值。每行内各点自上而下分别对应种子 0、1、2、3 和 42。FT 表示微调，LP 表示冻结编码器后训练线性探针。}
+\label{fig:fullf}
+\end{minipage}
+\clearpage
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.975\linewidth]{all_auroc.pdf}
+\captionof{figure}{\textbf{原始 39 项配置的 AUROC。}位置和符号与图~\ref{fig:fullf} 相同。各项得分使用与 F1 相同的检查点，保留了全部五个种子的结果，包括两次需要以 FP32 重试的 REVE 微调。低于 50\% 表示随机选取的阳性样本往往比随机选取的阴性样本得分更低。}
+\label{fig:fulla}
+\end{minipage}

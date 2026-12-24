@@ -1,0 +1,120 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage[preprint]{icml2027}
+\input{chinese}
+\definecolor{tealink}{HTML}{007269}
+\definecolor{blueink}{HTML}{254F79}
+\definecolor{sdink}{HTML}{435669}
+\hypersetup{colorlinks=true,citecolor=blueink,linkcolor=blueink,urlcolor=blueink,
+  pdftitle={经图像预训练的卷积神经网络是否更依赖脑电通道间的相对时序？},
+  pdfauthor={脑电研究预印本}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi: \nolinkurl{#1}}}
+\newcommand{\spread}[1]{\hspace{.8pt}{\color{sdink}\fontsize{7.4}{9}\selectfont\(\pm\)\hspace{.6pt}#1}}
+\icmltitlerunning{\raisebox{0pt}[6pt][1.5pt]{图像预训练 CNN 与脑电编码器对通道间相对时序的依赖}}
+\newcommand{\panelheading}[3]{\multicolumn{#1}{@{}l}{\color{tealink}\bfseries #2\quad #3}\\}
+\newcommand{\modelgroup}[2]{\addlinespace[2pt]\multicolumn{#1}{@{}l}{\color{blueink}\itshape #2}\\}
+\input{direct_rows}
+\input{refit_rows}
+\input{cutoff_rows}
+\begin{document}
+\twocolumn[
+\icmltitle{经图像预训练的卷积神经网络是否更依赖脑电通道间的相对时序？}
+\begin{icmlauthorlist}
+\icmlauthor{匿名作者}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{匿名单位}
+\icmlcorrespondingauthor{匿名作者}{评审时隐去邮箱}
+\icmlkeywords{脑电图，鲁棒性，预训练，分布偏移}
+\vskip 0.24in
+{\begin{minipage}{\textwidth}
+\centering
+\includegraphics[width=\linewidth]{direct_overview.pdf}
+\captionof{figure}{\textbf{在 CHB-MIT 上，卷积神经网络（CNN）的平均领先幅度缩小最多。}（a）同步循环移位保留三条合成波形的对齐关系。独立移位改变它们的对齐关系，同时保持两种条件下第一条波形完全一致。（b）每个标记表示五个随机种子的均值。最下行给出 CNN 的平均变化量减去脑电编码器的平均变化量。}
+\label{fig:overview}
+\end{minipage}}
+\vskip 0.17in
+]
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+脑电分类器是否依赖不同导联之间的相对时序？我们比较了所有通道同步循环移位和各通道独立循环移位两种条件。最初的医院研究覆盖 39 种模型配置，但输入适配方式和存储精度使排名难以解释。因此，我们在三项公开任务中统一输入和训练预算，微调两种在 ImageNet 上预训练的 CNN 和两种脑电编码器。独立移位使 CNN 的平均 AUROC 优势在 vEpiSet、Kural 和 CHB-MIT 上分别缩小 1.52、5.12 和 13.84 个百分点。只有 CHB-MIT 上按受试者估计的区间不包含零。即便如此，五个随机种子中也只有两个出现排名反转。在保持导联组合约束的条件下，分别移动三组通道使领先幅度缩小 5.93 个百分点，未引起排名反转。我们还在五家医院测试了用公开数据训练并冻结的模型。在四家不同地区的医院，CNN 的平均优势缩小了 7.74 个百分点。
+\end{abstract}
+
+\section{引言}
+同一尖波可同时出现在多个电极上。如果分类器只识别各条波形的形态，改变它们的相对位置可能影响很小。如果分类器利用波形之间的时序关系，同样的操作就可能改变阳性窗口和阴性窗口的得分排序。仅移动一个通道，会使相对时序与绝对位置的变化混杂在一起。
+
+我们在同一批留出的窗口上比较两种干预（图~\ref{fig:overview}）。首先，所有导联同步循环移位。随后，从同一分布中为每个导联分别抽取移位量，第一条导联在两种条件下的移位量保持一致。两次实验中，每个通道移位量的边缘分布相同，改变的是各通道移位量之间的依赖关系。
+
+这里需要区分两种结果。一个模型在干预后即使性能下降更多，仍可能优于对照模型。只有领先幅度的降幅超过初始优势，排名才会反转。我们分别衡量这两种结果。
+
+\paragraph{比较了哪些模型？}
+表~\ref{tab:source} 和表~\ref{tab:transfer} 分列三组实验。A 部分在公开任务上检验相对时序的作用。B 部分统一输入后，在医院数据上重新训练 EfficientNetV2-S、DenseNet-121、CBraMod 和 BrainPro。C 部分报告最初的 39 项医院模型配置，包括冻结编码器的线性探针。仅 A 部分用于时序比较。表~\ref{tab:tuned} 考察了调参对 C 部分中 26 项配置的影响。
+
+\section{相关工作}
+\paragraph{跨脑电数据集的比较。}
+MOABB 和 EEG-FM-Bench 在多个数据集和不同适配方式下组织评估~\citep{moabb,eegfm}。我们关注同一个模型检查点在不同条件下的表现，这种比较可在临床标签不同的任务上重复。随机划分窗口时，同一患者的数据可能出现在不同集合中，从而高估脑电模型的性能~\citep{brookshire2024}。我们先按受试者划分数据，再抽取训练批次，并在完全相同的测试受试者上比较不同条件。
+
+\paragraph{模型排名能说明什么？}
+发生分布偏移时，验证方案的选择可能改变结论~\citep{domainbed,cawley2010}。时序研究仅依据公开数据的验证标签选择检查点。比较两类预训练模型时，网络拓扑、模型容量和预训练任务也随之改变。对同一模型施加扰动能消除部分变异，但无法使其预训练经历随机化。
+
+\section{公开数据研究设计}\label{sec:design}
+
+\subsection{三项任务与三种标签定义}
+\paragraph{发作间期放电。}
+vEpiSet 包含北京协和医院（下称协和）84 名受试者的记录~\citep{lin2025vepiset}。我们将非零定位编码视为发作间期癫痫样放电（IED）。在公开数据中仅保留完整的 4 秒窗口，得到 25,384 个样本，其中 2,514 个为阳性。该队列所有阳性和阴性样本均以 float32 数组存储。训练、验证和测试分别使用 50、17 和 17 名受试者的数据。本实验无需院内非公开记录。
+
+为评估跨院迁移，我们另外训练了一组模型。公开数据中有 37 个编码也出现在医院文件中，我们将其排除。编码相同并不能证明受试者身份相同。筛选后剩余 47 人的 14,243 个窗口，其中 1,255 个为阳性。重新划分后，训练、验证和测试分别纳入 29 人、9 人和 9 人。复现这一排除步骤需要获准使用受限信息。
+
+\paragraph{已标注瞬态波形的分类。}
+对 Kural 等人的数据，我们以每人一个已标注的尖锐瞬态波形为中心，截取 4 秒信号~\citep{kural2020,kuraldata}。预测目标为相应患者的临床分类，其中阳性 54 例，阴性 46 例。事件位置已知，因此该设计无法衡量连续脑电中的事件检测能力。
+
+\paragraph{区分发作期与背景窗口。}
+在 CHB-MIT 中，我们选取每名受试者列表中首个含有发作的 EDF 文件，并排除病例 01 第二次入院的记录（列为病例 21）~\citep{chbmit,shoeb2009,physionet2026}。从 23 份记录中得到 368 个完全位于发作期内且互不重叠的 4 秒窗口。我们还从同一批记录中抽取 4 倍数量的背景窗口，要求与任何已标注发作至少相隔 60 秒。该设计评估模型区分这 1,840 个抽样窗口的能力，无法估计连续监测中的报警负担。
+
+\subsection{统一输入和训练预算}
+\paragraph{信号处理规范。}
+公开任务中的所有分类器都接收相同的 $19\times800$ 张量。所有公开样本均采用 float32 输入，不按类别转换精度。我们逐窗进行 0.1--75 Hz 带通滤波，去除当地工频干扰（vEpiSet 和 Kural 为 50 Hz，CHB-MIT 为 60 Hz），重采样至 200 Hz，再对各通道去均值。每个窗口共用一个增益系数，将所有通道的联合均方根固定为 0.2。CHB-MIT 需根据双极导联之差进行最小范数重建，附录~\ref{app:protocol} 说明由此产生的线性约束。四个模型使用相同的通道顺序和时间采样点。
+
+\paragraph{四个可训练模型。}
+EfficientNetV2-S 和 DenseNet-121 采用 ImageNet 预训练权重初始化~\citep{effnet,dense}。我们对输入层的 RGB 通道权重取平均，得到单通道输入层。CBraMod 和 BrainPro 使用各自已发布的脑电预训练权重初始化~\citep{cbra,brainpro}。全部四个骨干网络均参与梯度更新。同一任务内，各模型采用相同的训练采样器、损失函数、AdamW 优化器~\citep{adamw} 和检查点预算。每次训练都从公开的初始权重和新建的任务头开始。公开数据训练不使用任何医院模型检查点。
+
+\paragraph{模型选择。}
+我们使用随机种子 0、1、2、3 和 42。Kural 和 CHB-MIT 按受试者分为五折，每轮用三折训练、一折选择模型、一折测试。每个种子下，所有折各作为测试集一次。每项 vEpiSet 实验均采用一次固定的受试者划分。以上共计 240 次训练。我们保留验证集平均精确率（AP）最高的检查点，并依据验证集 F1 选择阈值。划分后，测试标签仅用于评估。各折分别计算指标后再取平均，以免跨折比较不同分类头输出的预测值。
+
+\input{source_table}
+\input{tuning_table}
+
+\section{相对时序的配对检验}\label{sec:estimand}
+对窗口 $i$ 和通道 $c$，从 1 到 199 的整数中均匀抽取 $u_{ic}$。每单位对应 4 个采样点（20 ms）。记 $R(x,u)$ 为将波形 $x$ 循环移动 $4u$ 个采样点的操作，我们比较
+\begin{align*}
+  X^{\rm joint}_{ic} &= R(X_{ic},u_{i1}),\\
+  X^{\rm ind}_{ic} &= R(X_{ic},u_{ic}).
+\end{align*}
+对公开任务的每个测试折，使用种子 9031--9034 生成四个移位量矩阵。各模型架构和训练种子共用这些矩阵。两种条件下第一通道的数值完全相同。各导联的样本直方图和傅里叶幅度谱保持不变。循环移位还可能改变首尾拼接边界相对于其他通道及模型输入分块的位置。
+
+\paragraph{交互效应。}
+记模型 $m$ 在条件 $q$ 下的 AUROC 为 $A_{m,q}$，单位为百分点。对每个训练得到的分类头和每次随机抽样，定义
+\begin{align*}
+ d_m &= A_{m,\mathrm{ind}}-A_{m,\mathrm{joint}},\\
+ D &= \tfrac12(d_{\rm Eff}+d_{\rm Dense})
+       -\tfrac12(d_{\rm CBra}+d_{\rm Brain}).
+\end{align*}
+$D$ 为负，表示 CNN 的平均优势缩小或劣势扩大。我们对每类中的两个模型赋予相同权重，并列出全部四种跨类别模型配对。先对移位抽样和各折取平均，再对训练种子取平均。所用模型是每类中固定选取的实例。仅凭两种架构，无法估计所有 CNN 或所有脑电编码器的总体分布。
+
+\paragraph{不确定性。}
+我们在每个测试折内按受试者进行 10,000 次自助重采样，两种条件保持配对。在已训练模型固定的条件下，报告第 2.5 和第 97.5 百分位数。同一测试受试者在不同种子下重复出现，故五次训练并不会使测试样本量增至五倍~\citep{bouthillier2021,field2007}。为检验稳健性，我们分别报告各训练种子和各次移位抽样的结果。不同任务的终点各异，故未进行合并显著性检验。
+
+\input{transfer_table}
+\input{direct_results}
+
+\bibliography{references}
+\bibliographystyle{icml2027}
+\clearpage
+\appendix
+\onecolumn
+\input{direct_appendix}
+\clearpage
+\input{hospital_configurations}
+\end{document}

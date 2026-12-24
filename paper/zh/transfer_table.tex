@@ -1,0 +1,40 @@
+\input{transfer_rows}
+\begin{table*}[p]
+\centering
+\caption{\textbf{公开任务上的敏感性与各外院的模型表现。}A 比较表~\ref{tab:source}A 中的两个 CNN 与两个脑电编码器。B 和 C 在相同的 698,052 个窗口上报告 F1 和 AUROC（\%，五个种子的均值 $\pm$ 样本标准差），沿用协和选定的阈值。公开任务的时序效应仅根据 A 估计。}
+\label{tab:transfer}
+\footnotesize
+\renewcommand{\arraystretch}{.93}
+\setlength{\tabcolsep}{1.1pt}
+\setlength{\aboverulesep}{1.4pt}
+\setlength{\belowrulesep}{1.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\panelheading{8}{A}{公开任务 \quad CNN 与脑电编码器的 AUROC 之差（前者减后者，百分点）}
+队列 & 同步移位 & 独立移位 & 交互效应 & 95\% 区间 & 种子数 & 抽样次数 & 反转次数\\
+\midrule
+\effectrows
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+交互效应为独立移位下的差值减去同步移位下的差值。区间按受试者重采样估计。种子数和抽样次数分别统计在另一维度取平均后交互效应为负的次数。反转指同一训练种子下，同步移位时为正的差值在独立移位后变为负值。
+\end{minipage}
+\par\medskip
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr@{\hskip 6pt}rr@{\hskip 6pt}rr@{\hskip 6pt}rr@{}}
+\panelheading{9}{B}{协和统一条件重训 \quad 统一精度和滤波方法，使用受限验证集}
+&\multicolumn{2}{c}{\textbf{西安}}&\multicolumn{2}{c}{\textbf{齐鲁}}&\multicolumn{2}{c}{\textbf{天坛}}&\multicolumn{2}{c}{\textbf{赤峰}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+模型配置 & F1 & AUROC & F1 & AUROC & F1 & AUROC & F1 & AUROC \\
+\midrule
+\matchedrows
+\midrule
+\panelheading{9}{C}{协和原始研究 \quad 全部 39 项配置，按模型预处理，结果为描述性统计}
+\transferrows
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+C 保留了原始训练数据中与标签相关的存储精度。模型类别和配置与表~\ref{tab:source}C 一致。* 表示本地实现。图~\ref{fig:fullf} 和图~\ref{fig:fulla} 展示各个种子的得分分布。
+\end{minipage}
+\end{table*}

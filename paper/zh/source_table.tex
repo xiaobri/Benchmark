@@ -1,0 +1,42 @@
+\input{source_rows}
+\begin{table*}[p]
+\centering
+\caption{\textbf{公开测试结果与医院数据全模型比较。}五个种子的均值 $\pm$ 样本标准差（\%）。A 在种子内跨折平均。B、C 在协和选模，四家外院等权。C 的 39 项配置采用不同输入适配器，训练数据精度与标签相关。各方案应分别解读。}
+\label{tab:source}
+\footnotesize
+\renewcommand{\arraystretch}{.82}
+\setlength{\tabcolsep}{1.3pt}
+\setlength{\aboverulesep}{1.0pt}
+\setlength{\belowrulesep}{1.3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrr@{\hskip 12pt}rrr@{}}
+\toprule
+\panelheading{7}{A}{公开任务 \quad 统一预处理和受试者划分，进行端到端训练}
+&\multicolumn{3}{c}{\textbf{vEpiSet-84}} & \multicolumn{3}{c}{\textbf{Kural}}\\
+\cmidrule(r){2-4}\cmidrule(l){5-7}
+模型 & F1 & AUROC & AP & F1 & AUROC & AP\\
+\publicfirst
+\addlinespace[2pt]
+& \multicolumn{3}{c}{\textbf{CHB-MIT}} & \multicolumn{3}{c}{\textbf{vEpiSet-47（筛选后）}}\\
+\cmidrule(r){2-4}\cmidrule(l){5-7}
+模型 & F1 & AUROC & AP & F1 & AUROC & AP\\
+\publicsecond
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrr@{\hskip 10pt}rrr@{}}
+\panelheading{7}{B}{协和统一条件重训 \quad 统一精度和滤波方法，使用受限验证集}
+& & \multicolumn{2}{c}{\textbf{协和验证集}} & \multicolumn{3}{c}{\textbf{四院均值}}\\
+\cmidrule(r){3-4}\cmidrule(l){5-7}
+模型配置 & 参考文献 & F1 & AUROC & F1 & AUROC & AP\\
+\midrule
+\matchedsource
+\midrule
+\panelheading{7}{C}{协和原始研究 \quad 全部 39 项配置，按模型预处理，结果为描述性统计}
+\sourcerows
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+AP 为平均精确率。B、C 分别使用 161,206 和 166,079 个验证窗口。C 中 * 表示本地实现。微调与冻结编码器的线性探针单独计数。适配方法见附录~\ref{app:inputs}。
+\end{minipage}
+\end{table*}

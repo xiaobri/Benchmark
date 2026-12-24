@@ -1,0 +1,27 @@
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont[BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]{FandolSong-Regular.otf}
+\setCJKsansfont[BoldFont=FandolHei-Bold.otf]{FandolHei-Regular.otf}
+\setCJKmonofont{FandolFang-Regular.otf}
+\usepackage{etoolbox}
+\renewcommand{\encodingdefault}{T1}
+\renewcommand{\rmdefault}{ptm}
+\renewcommand{\sfdefault}{phv}
+\renewcommand{\ttdefault}{pcr}
+\normalfont
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\refname}{参考文献}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\clubpenalty=5000
+\widowpenalty=5000
+\hyphenation{AUROC}
+\makeatletter
+\patchcmd{\abstract}{Abstract}{摘要}{}{\errmessage{Cannot translate abstract}}
+\patchcmd{\icmlcorrespondingauthor}{\gdef\icmlcorrespondingauthor@text{#1 \textless{}#2\textgreater{}}}{\gdef\icmlcorrespondingauthor@text{#1（#2）}}{}{\errmessage{Cannot translate contact}}
+\patchcmd{\printAffiliationsAndNotice}{.\ifdefined\icmlcorrespondingauthor@text}{。\ifdefined\icmlcorrespondingauthor@text}{}{}
+\patchcmd{\printAffiliationsAndNotice}{{ }Correspondence to: \icmlcorrespondingauthor@text.}{通讯作者为\icmlcorrespondingauthor@text。}{}{\errmessage{Cannot translate affiliation}}
+\renewcommand{\ICML@preprint}{\textit{预印本，\the\year 年\the\month 月\the\day 日。}}
+\def\fnum@figure{图~\thefigure}
+\def\fnum@table{表~\thetable}
+\makeatother
