@@ -11,6 +11,8 @@ from radars import AXES, LIMITS, profiles
 from study import FINE, MACRO, Study
 from timing_overview import traces
 from transfer import FIVE, SITES, read
+from tuning import load
+from tuning_figure import AXES as TUNING_AXES, PANELS, profiles as tuning_profiles
 
 
 class FigureTests(unittest.TestCase):
@@ -78,6 +80,29 @@ class FigureTests(unittest.TestCase):
                             self.assertAlmostEqual(values[row, i], 100 * score, places=6)
                     expected = float(paired[encoder, MACRO, metric]["mean_change"])
                     self.assertAlmostEqual(delta, 100 * expected, places=6)
+
+    def test_tuning_spokes_against_seed_records(self) -> None:
+        baseline = {}
+        for r in read("external"):
+            if r["view"] == "record":
+                m, seed = r["model"], int(r["seed"])
+                baseline[m, "xiehe", seed] = float(r["source_f1"])
+                baseline[m, r["site"], seed] = float(r["f1"])
+        fitted = {(r["model"], r["site"], int(r["seed"])): float(r["f1"])
+                  for r in load("confirmation")}
+        data = tuning_profiles()
+        self.assertEqual(TUNING_AXES, ("xiehe", "xian", "qilu", "tiantan", "chifeng"))
+        self.assertEqual(len(data), 26)
+        self.assertEqual(len(set(PANELS)), 8)
+        for model, profile in data.items():
+            values = [[100 * mean(scores[model, site, s] for s in FIVE) for site in TUNING_AXES]
+                      for scores in (baseline, fitted)]
+            np.testing.assert_allclose(profile.scores, values, atol=1e-6, rtol=0)
+        self.assertEqual(sum(p.change[1:].mean() > 0 for p in data.values()), 22)
+        self.assertEqual(sum((p.change[1:] > 0).all() for p in data.values()), 11)
+        self.assertEqual([int((data[m].change[1:] > 0).sum()) for m in PANELS],
+                         [4, 4, 4, 4, 2, 2, 3, 0])
+        self.assertEqual(data["labram"].external, "−0.50 pp  ·  3/4 sites")
 
     def test_reve_requires_separate_comparison(self) -> None:
         with self.assertRaisesRegex(ValueError, "normalization"):

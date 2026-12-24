@@ -20,6 +20,8 @@ Three configurations crossed 60% on Xiehe validation. Each pair below compares t
 
 MedGNN gained the most externally (+15.66 points). Its selected setting also scaled the inputs by 16. Both fine-tuned LEAF variants declined on both measures. Repeated selection on the same Xiehe validation windows can inflate those scores. We fixed each checkpoint and threshold before evaluating the four other hospitals.
 
+Of the 22 configurations with a higher external mean F1, **11 improved at all four sites**. [Figure 5](paper/tuning_profiles.pdf) shows eight examples. Fine-tuned LaBraM gained at three sites, but a 7.80-point drop at Tiantan lowered its four-site mean by 0.50 points.
+
 [All 26 comparisons and methods](results/tuning) · [140 candidate fits](results/tuning/search.csv) · [Selected settings](results/tuning/table2.csv) · [Per-hospital scores](results/tuning/sites.csv)
 
 ## How to read the original comparison and the timing results

@@ -32,6 +32,10 @@ BioFormer, InvConv, MedGNN and Medformer also tested input gains of 1, 16 and 64
 We trained each selected setting with seeds 0, 1, 2, 3 and 42 (130 fits), applying the same checkpoint and threshold rules to each fit. We froze both choices before scoring Xi'an, Qilu, Tiantan and Chifeng. We averaged the four hospitals equally within each seed, then summarized the five seeds. No external score entered selection.
 
 \par\smallskip
+\textbf{\color{tealink}Transfer to other hospitals.}
+CPUBone-B2, EfficientViM-M1 and fine-tuned ELM crossed 60\% F1 at Xiehe. Their four-site means reached 29.20, 25.30 and 24.68. MedGNN gained most externally ($+15.66$) with $16\times$ input gain. For both LEAF variants, Xiehe and four-site F1 fell with fine-tuning and rose with frozen probes.
+
+\par\smallskip
 \textbf{\color{tealink}Scope.}
 The same 166,079 validation windows informed eligibility, tuning and reporting. Reuse can inflate Xiehe gains.
 The original label-correlated training precision remains. Training budgets, validation frequency and numerical precision also differ across runs. These results describe the settings tested and do not identify a performance ceiling.

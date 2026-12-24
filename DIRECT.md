@@ -132,7 +132,7 @@ python tools/direct_ranks.py "$WORK" "$FULL" "$BASE/extended/ranks.csv" --panels
 
 ## 7. Build and check the paper from the released summaries
 
-This step needs no patient files or GPU. Install Tectonic, Poppler and licensed Times New Roman regular and bold fonts. If the fonts are outside the system font search path, set `TNR_FONT_DIR` to the directory containing them. The optional graphics command redraws the four main figures. The two control graphics and two full-model distribution plots are included. The transfer script rebuilds panel C for all 39 configurations. The direct report script rebuilds the public results and matched refits in panels A and B. The [tuning script](tools/tuning.py) rebuilds Table 2 from the [released hospital summaries](results/tuning).
+This step needs no patient files or GPU. Install Tectonic, Poppler and licensed Times New Roman regular and bold fonts. If the fonts are outside the system font search path, set `TNR_FONT_DIR` to the directory containing them. The optional graphics command redraws the five main figures. To regenerate just the cross-hospital tuning profiles in Figure 5, run `python tools/tuning_figure.py`. The two control graphics and two full-model distribution plots are included. The transfer script rebuilds panel C for all 39 configurations. The direct report script rebuilds the public results and matched refits in panels A and B. The [tuning script](tools/tuning.py) rebuilds Table 2 from the [released hospital summaries](results/tuning).
 
 ```bash
 python tools/transfer.py --write

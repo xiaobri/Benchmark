@@ -7,6 +7,7 @@ import numpy as np
 from direct_report import HOSPITALS, LABEL, MODELS, PAIRS, PANELS, ROOT, num, read, verify
 from figure_style import INK, META, MUTED, RULE, paper_figure, plt
 from timing_overview import timing_figure
+from tuning_figure import draw as tuning_profiles
 
 WARM = "#B2482E"
 COOL = "#006F78"
@@ -149,3 +150,4 @@ if __name__=="__main__":
     contrasts(statistics)
     external(scores)
     curves()
+    tuning_profiles()
