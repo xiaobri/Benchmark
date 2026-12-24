@@ -1,39 +1,27 @@
 \input{tuning_rows}
 \begin{table*}[p]
 \centering
-\caption{\textbf{逐模型调参对医院数据上的 F1 有多大影响？}
-对表~\ref{tab:source}C 中所引文献发表于 2023 年之后且协和验证集平均 F1 低于 60\% 的全部 26 项配置重新调参。
-“基准”和“调参后”列给出阳性类平均 F1（\%）。$\Delta$ 为用舍入前数值计算的变化量（百分点）。
-表中还给出调参后 F1 的样本标准差以及 AUROC 和 AP 的均值。}
+\caption{\textbf{逐模型调参。}表~\ref{tab:source}C 中 2023 年后发表且协和验证集 F1 低于 60\% 的 26 项配置均重新调参。得分为五种子均值（\%），调参后 F1 另列标准差。$\Delta$ 为舍入前 F1 之差（百分点）。AUROC 和 AP 均为调参后得分。协和增幅可能因选参而高估（附录~\ref{app:tuningprofiles}）。}
 \label{tab:tuned}
 \footnotesize
 \setlength{\tabcolsep}{1.4pt}
-\renewcommand{\arraystretch}{1.17}
+\renewcommand{\arraystretch}{.865}
+\setlength{\aboverulesep}{1pt}
+\setlength{\belowrulesep}{1.3pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lr@{\hskip 9pt}rrrrr@{\hskip 10pt}rrrrr@{}}
 \toprule
 & & \multicolumn{5}{c}{\textbf{协和验证集}} & \multicolumn{5}{c}{\textbf{四院均值}}\\
 \cmidrule(r){3-7}\cmidrule(l){8-12}
-模型配置 & 年份 & 基准 & 调参后 & $\Delta$ & AUROC & AP & 基准 & 调参后 & $\Delta$ & AUROC & AP\\
+模型配置 & 年份 & 基准 F1 & 调参后 F1 & $\Delta$ & AUROC & AP & 基准 F1 & 调参后 F1 & $\Delta$ & AUROC & AP\\
 \midrule
 \tuningrows
 \bottomrule
 \end{tabular*}
-\par\medskip
-\begin{minipage}{\textwidth}
-\small
-\textbf{\color{tealink}在协和选择参数。}
-沿用原有的数据划分、模型架构、预训练权重和适配方式。
-使用开发种子 17，对每个可训练的骨干网络比较五组设置，对每个冻结探针比较六组设置（共 140 次训练）。
-AdamW 采用 5\% 的学习率预热和余弦衰减，训练 30 或 36 轮。调整学习率、采样比、损失函数、正则化、有效批量大小（64--2,048）和每轮窗口数（24,576--131,072）。
-BioFormer、InvConv、MedGNN 和 Medformer 还对比了 1、16 和 64 倍的输入增益。先选取验证 AP 最高的检查点，再在 0.05 至 0.95 的 19 个阈值中选取最高 F1。按该 F1 对设置排序，同分时依次按 AP 和设置编号确定优先顺序。
-
-\par\smallskip
-\textbf{\color{tealink}每项配置重新训练五次。}
-对每组选定的设置使用种子 0、1、2、3 和 42 训练（共 130 次），每次沿用相同的检查点和阈值选择规则。两者固定后，再在西安、齐鲁、天坛和赤峰评估。先在各个种子内对四家医院等权平均，再汇总五个种子的结果。外院得分未参与选择。
-
-\par\smallskip
-\textbf{\color{tealink}适用范围。}
-配置筛选、调参和结果报告均使用同一批 166,079 个验证窗口。重复使用可能高估在协和取得的提升。
-原始训练数据中精度与标签的关联仍然存在。各次训练的预算、验证频率和数值精度也存在差异。以上结果描述本次测试的参数设置，无法据此确定性能上限。
-\end{minipage}
 \end{table*}
+
+\begin{figure*}[p]
+\centering
+\includegraphics[width=.85\linewidth]{tuning_violin.pdf}
+\caption{\textbf{26 项配置调参前后的得分分布。}每条线连接同一配置的五种子均值。箱体和黑线分别表示四分位区间和中位数。上排为协和验证集，下排为四家外院的等权均值。变化量以百分点计。}
+\label{fig:violin}
+\end{figure*}

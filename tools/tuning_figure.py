@@ -1,4 +1,4 @@
-"""Eight examples in Figure 5 and all 26 five-hospital F1 profiles in Appendix H."""
+"""Eight examples in Figure 6 and all 26 five-hospital F1 profiles in Appendix H."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -12,7 +12,7 @@ from figure_style import INK, META, MUTED, PAPER, RULE, paper_figure, plt
 from transfer import SITENAMES, SITES, check, read
 from tuning import summaries
 
-# Figure 5 contrasts four cases with gains at all four sites with mixed or negative changes.
+# Figure 6 contrasts four cases with gains at all four sites with mixed or negative changes.
 PANELS = ("cpubone_b2", "efficientvim_m1", "medgnn", "elm",
           "cbramod", "brainpro", "labram", "leaf_instruct")
 # Appendix H follows Table 2 within each family.
@@ -79,7 +79,7 @@ def profiles() -> dict[str, Profile]:
     check(len(set(roster)) == len(roster) == len(results) and set(roster) == set(results),
           "Appendix H roster")
     check(len(PANELS) == len(set(PANELS)) == 8 and set(PANELS) <= set(results),
-          "Figure 5 roster")
+          "Figure 6 roster")
     for group in GROUPS:
         family = results[group[0]].family
         check(tuple(m for m, p in results.items() if p.family == family) == group, family)
@@ -165,7 +165,7 @@ def heading(ax: plt.Axes, x: float, y: float, end: float, group: int,
 
 
 def overview(data: dict[str, Profile]) -> plt.Figure:
-    """Show two rows of four examples in the original Figure 5 order."""
+    """Show two rows of four examples in the original order."""
     fig, ax = canvas(296)
     for index, model in enumerate(PANELS):
         row, column = divmod(index, 4)

@@ -120,16 +120,40 @@ We pair participants across conditions in 10,000 bootstrap resamples within each
 \section{Hospital F1 by training configuration}\label{app:tuningprofiles}
 \begin{minipage}{\linewidth}
 \centering
-\includegraphics[width=.99\linewidth]{tuning_profiles_vision_probes.pdf}
-\captionof{figure}{\textbf{ImageNet backbones and frozen encoders with linear probes.} Each vertex shows positive-class F1 averaged across five seeds. Numbers by hospitals show tuned minus baseline F1 in percentage points. Each model label gives the mean change and number of gains across four external sites, excluding Xiehe. Group headers count configurations with a higher external mean and those that improved at every external site.}
+\includegraphics[width=.90\linewidth]{tuning_profiles_vision_probes.pdf}
+\captionof{figure}{\textbf{ImageNet backbones and frozen encoders with linear probes.} Vertices show five-seed F1 means. Each hospital label gives the change in percentage points. Model labels summarize the mean change and count of gains across four external sites. Headers count gains in the mean and at all four sites.}
 \label{fig:visionprobes}
+\end{minipage}
+\par\medskip
+\begin{minipage}{\linewidth}
+\small
+\textbf{\color{tealink}Hyperparameter selection at Xiehe for Table~\ref{tab:tuned}.}
+We kept the original split, architectures, pretrained weights and adaptation modes.
+With development seed 17, we compared five settings per trainable backbone and six per frozen probe (140 fits).
+AdamW used a 5\% warmup and cosine decay over 30 or 36 epochs. We varied learning rate, sampling ratio, loss, regularization, effective batch size (64--2,048) and windows per epoch (24,576--131,072).
+BioFormer, InvConv, MedGNN and Medformer also tested input gains of 1, 16 and 64. We selected the checkpoint with the highest validation AP, then chose the best F1 across 19 thresholds from 0.05 to 0.95. We ranked settings by this F1, breaking ties by AP and then setting ID.
 \end{minipage}
 
 \clearpage
 \begin{minipage}{\linewidth}
 \centering
-\includegraphics[width=.99\linewidth]{tuning_profiles_scratch_finetune.pdf}
-\captionof{figure}{\textbf{Classifiers trained from scratch and fine-tuned EEG encoders.} Each vertex shows positive-class F1 averaged across five seeds. Numbers by hospitals show tuned minus baseline F1 in percentage points. Each model label gives the mean change and number of gains across four external sites, excluding Xiehe. Group headers count configurations with a higher external mean and those that improved at every external site. We show three decimals for LEAF-Pretrain at Xi'an to retain the sign.}
+\includegraphics[width=.90\linewidth]{tuning_profiles_scratch_finetune.pdf}
+\captionof{figure}{\textbf{Classifiers trained from scratch and fine-tuned EEG encoders.} Symbols and counts follow Figure~\ref{fig:visionprobes}. We show three decimals for LEAF-Pretrain at Xi'an to retain the sign.}
 \label{fig:scratchft}
+\end{minipage}
+\par\medskip
+\begin{minipage}{\linewidth}
+\small
+\textbf{\color{tealink}Five fresh fits per configuration.}
+We trained each selected setting with seeds 0, 1, 2, 3 and 42 (130 fits), applying the same checkpoint and threshold rules to each fit. We froze both choices before scoring Xi'an, Qilu, Tiantan and Chifeng. We averaged the four hospitals equally within each seed, then summarized the five seeds. No external score entered selection.
+
+\par\smallskip
+\textbf{\color{tealink}Transfer to other hospitals.}
+CPUBone-B2, EfficientViM-M1 and fine-tuned ELM crossed 60\% F1 at Xiehe. Their four-site means reached 29.20, 25.30 and 24.68. MedGNN gained most externally ($+15.66$) with $16\times$ input gain. For both LEAF variants, Xiehe and four-site F1 fell with fine-tuning and rose with frozen probes.
+
+\par\smallskip
+\textbf{\color{tealink}Scope.}
+The same 166,079 validation windows informed eligibility, tuning and reporting. Reuse can inflate Xiehe gains.
+The original label-correlated training precision remains. Training budgets, validation frequency and numerical precision also differ across runs. These results describe the settings tested and do not identify a performance ceiling.
 \end{minipage}
 \end{document}

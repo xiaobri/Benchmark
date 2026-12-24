@@ -4,18 +4,30 @@
 
 We revisited the 26 configurations in Table 1C with a cited publication year after 2023 and a mean Xiehe validation F1 below 60%. A fine-tuned encoder and a frozen probe are separate configurations. Every eligible configuration appears below, including those that declined.
 
+## Paired score distributions
+
+[Figure 2](../../paper/tuning_violin.pdf) follows Table 2 on page 4. Each line pairs the same configuration under unified training and model-specific tuning. Points average five seeds. The bottom row gives each of the four external hospitals equal weight. The half-violins show the distribution over configurations, with the median and interquartile range inside each half. F1 and AP use different vertical scales in the two rows.
+
+| Metric | Mean change at Xiehe (pp) | Improved at Xiehe | Mean change across four sites (pp) | Higher four-site mean |
+|---|---:|---:|---:|---:|
+| F1 | +6.44 | 24/26 | +2.65 | 22/26 |
+| AUROC | +4.74 | 24/26 | +4.97 | 23/26 |
+| AP | +8.37 | 24/26 | +2.66 | 24/26 |
+
+The four-site means for F1, AUROC and AP all rose for 21 configurations. The counts describe the 26 configurations we retuned. Xiehe validation also informed model selection.
+
 ## Five-hospital profiles
 
-[Figure 5](../../paper/tuning_profiles.pdf) shows eight examples. The top row shows gains at all four external sites. The bottom row shows a mix of gains and losses for three models and losses at every site for LEAF-Instruct. [Appendix H](../../paper/main.pdf#page=23) shows all 26 configurations.
+[Figure 6](../../paper/tuning_profiles.pdf) shows eight examples. The top row shows gains at all four external sites. The bottom row shows a mix of gains and losses for three models and losses at every site for LEAF-Instruct. [Appendix H](../../paper/main.pdf#page=23) shows all 26 configurations.
 
 The table below gives each configuration equal weight within its family. We average F1 over five seeds at each hospital. The four-site mean excludes Xiehe, shown on the top axis. Changes use unrounded scores.
 
 | Configuration family | Four-site F1 (%) before → after | Change (pp) | Higher four-site mean | Higher at all four | Individual profiles |
 |---|---:|---:|---:|---:|---|
-| ImageNet backbones | 21.76 → 27.25 | +5.49 | 2/2 | 2/2 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
-| Frozen encoders with linear probes | 7.70 → 8.77 | +1.07 | 9/10 | 2/10 | [Figure 10](../../paper/tuning_profiles_vision_probes.pdf) |
-| Classifiers trained from scratch | 7.28 → 12.82 | +5.54 | 7/7 | 5/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
-| Fine-tuned EEG encoders | 13.06 → 14.27 | +1.21 | 4/7 | 2/7 | [Figure 11](../../paper/tuning_profiles_scratch_finetune.pdf) |
+| ImageNet backbones | 21.76 → 27.25 | +5.49 | 2/2 | 2/2 | [Figure 11](../../paper/tuning_profiles_vision_probes.pdf) |
+| Frozen encoders with linear probes | 7.70 → 8.77 | +1.07 | 9/10 | 2/10 | [Figure 11](../../paper/tuning_profiles_vision_probes.pdf) |
+| Classifiers trained from scratch | 7.28 → 12.82 | +5.54 | 7/7 | 5/7 | [Figure 12](../../paper/tuning_profiles_scratch_finetune.pdf) |
+| Fine-tuned EEG encoders | 13.06 → 14.27 | +1.21 | 4/7 | 2/7 | [Figure 12](../../paper/tuning_profiles_scratch_finetune.pdf) |
 | **All 26 configurations** | **10.11 → 12.76** | **+2.65** | **22/26** | **11/26** | |
 
 ## Five-seed comparison

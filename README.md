@@ -10,6 +10,10 @@ What happens when the waves in different EEG channels move out of alignment? We 
 
 [Table 2 on page 4](paper/main.pdf#page=4) revisits every Table 1C configuration with a cited publication year after 2023 and a five-seed Xiehe validation F1 below 60%. Of the **26 eligible configurations**, 24 improved at Xiehe and 22 improved on the four-site mean. Across the 26, mean F1 rose by **6.44 points at Xiehe** and **2.65 points externally**.
 
+[Figure 2](paper/tuning_violin.pdf) pairs each configuration's five-seed means before and after tuning. **21 of 26 configurations improved on all three four-site means** (F1, AUROC and AP).
+
+[![Paired violin plots for 26 configurations. The four-site mean rose for 22 configurations on F1, 23 on AUROC and 24 on AP.](paper/tuning_violin.png)](paper/tuning_violin.pdf)
+
 Three configurations crossed 60% on Xiehe validation. Each pair below compares the original and tuned five-seed means in percent.
 
 | Configuration | Xiehe F1 | Four-site F1 |
@@ -20,7 +24,7 @@ Three configurations crossed 60% on Xiehe validation. Each pair below compares t
 
 MedGNN gained the most externally (+15.66 points). Its selected setting also scaled the inputs by 16. Both fine-tuned LEAF variants declined on both measures. Repeated selection on the same Xiehe validation windows can inflate those scores. We fixed each checkpoint and threshold before evaluating the four other hospitals.
 
-Of the 22 configurations with a higher external mean F1, **11 improved at all four sites**. [Figure 5](paper/tuning_profiles.pdf) shows eight examples. All four models in the top row improved at every external site. In the bottom row, fine-tuned LaBraM gained at three sites, but a 7.80-point drop at Tiantan lowered its four-site mean by 0.50 points. [Appendix H](paper/main.pdf#page=23) reports the changes at each hospital for all 26 configurations.
+Of the 22 configurations with a higher external mean F1, **11 improved at all four sites**. [Figure 6](paper/tuning_profiles.pdf) shows eight examples. All four models in the top row improved at every external site. In the bottom row, fine-tuned LaBraM gained at three sites, but a 7.80-point drop at Tiantan lowered its four-site mean by 0.50 points. [Appendix H](paper/main.pdf#page=23) reports the changes at each hospital for all 26 configurations.
 
 [![Eight radar charts compare five-seed mean F1 at five hospitals before and after tuning. The top row shows gains at all four external sites. The bottom row shows mixed results or declines.](paper/tuning_profiles.png)](paper/tuning_profiles.pdf)
 

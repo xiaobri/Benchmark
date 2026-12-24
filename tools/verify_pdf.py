@@ -58,10 +58,10 @@ def verify_refits(pages: list[str]) -> None:
 
 def verify_precision_pages(pages: list[str]) -> None:
     """Independently check the rendered precision estimates, learning peaks and SDs."""
-    a = next(p for p in pages if "Figure 6. External F1" in p)
-    b = next(p for p in pages if "Figure 7. Validation trajectories" in p)
-    check("Figure 6." in a and "Table 14." in a and
-          "Figure 7." in b and "Table 15." in b, "precision pages")
+    a = next(p for p in pages if "Figure 7. External F1" in p)
+    b = next(p for p in pages if "Figure 8. Validation trajectories" in p)
+    check("Figure 7." in a and "Table 14." in a and
+          "Figure 8." in b and "Table 15." in b, "precision pages")
     names = {"DenseNet-121": "densenet121", "EfficientNetV2-S": "efficientnet_v2_s",
              "CBraMod": "cbramod", "BrainPro": "brainpro"}
     intervals = {(r["site"], r["model"], r["comparator"], r["effect"]): r
@@ -69,8 +69,8 @@ def verify_precision_pages(pages: list[str]) -> None:
     expected = [f"{float(intervals[h,m,'cbramod',k]['estimate']):+.2f}"
                 for h in (*SITES, "macro4") for k in ("original", "rounded")
                 for m in ("efficientnet_v2_s", "densenet121")]
-    check(re.findall(r"[+-]\d+\.\d{2}", a.split("Figure 6.")[0])==expected,
-          "Figure 6 paired gaps")
+    check(re.findall(r"[+-]\d+\.\d{2}", a.split("Figure 7.")[0])==expected,
+          "Figure 7 paired gaps")
     body = a.split("Table 14.")[1].split("What moved")[0]
     for label, model in names.items():
         line = next(line for line in body.splitlines() if line.strip().startswith(label+" "))
@@ -82,14 +82,14 @@ def verify_precision_pages(pages: list[str]) -> None:
     for r in read("refit_curves"):
         if r["arm"]=="schedule" and int(r["seed"])==0:
             groups[r["model"],float(r["lr"])].append(float(r["ap"])*100)
-    graph = b.split("Figure 7.")[0]
+    graph = b.split("Figure 8.")[0]
     selected_peaks = []
     for family in (("densenet121","efficientnet_v2_s"), ("cbramod","brainpro")):
         rates = {lr for m,lr in groups if m in family}
         best = max(rates, key=lambda lr:(mean(max(groups[m,lr]) for m in family), -lr))
         selected_peaks.extend(f"{max(groups[m,best]):.2f}" for m in family)
     check(sorted(re.findall(r"(?<!\d)\d{2}\.\d{2}\b", graph))==sorted(selected_peaks),
-          "Figure 7 validation peaks")
+          "Figure 8 validation peaks")
     contrasts = {"Rounded vs. original":"rounded_minus_original",
                  "Random vs. ImageNet":"scratch_minus_matched",
                  "No bandpass or notch":"plain_minus_matched",
@@ -125,8 +125,8 @@ def embedded_fonts(path: Path) -> set[str]:
 def verify_fonts() -> None:
     paper = ROOT / "paper"
     roman = {"TimesNewRomanPSMT", "TimesNewRomanPS-BoldMT"}
-    figures = ("direct_overview", "direct_interactions", "direct_learning", "direct_sites", "tuning_profiles",
-               "precision_sites", "refit_learning", "all_f1", "all_auroc",
+    figures = ("direct_overview", "tuning_violin", "direct_interactions", "direct_learning", "direct_sites",
+               "tuning_profiles", "precision_sites", "refit_learning", "all_f1", "all_auroc",
                "tuning_profiles_vision_probes", "tuning_profiles_scratch_finetune")
     for name in figures:
         check(embedded_fonts(paper / (name + ".pdf")) == roman, (name, "Times New Roman"))
@@ -201,6 +201,34 @@ def verify_tuned(pages: list[str]) -> None:
     print("Verified all 26 tuned configurations and 312 Table 2 values.")
 
 
+def verify_violin(pages: list[str]) -> None:
+    """Check the six paired comparisons immediately after Table 2 in either edition."""
+    caption = re.compile(r"^\s*(Table|表|Figure|图)\s*(\d+)\. ", re.M)
+    captions = [(i, m) for i, page in enumerate(pages) for m in caption.finditer(page)]
+    pairs = [(j, figure) for (i, table), (j, figure) in zip(captions, captions[1:])
+             if table[1] in ("Table", "表") and figure[1] in ("Figure", "图")
+             and table[2] == figure[2] == "2" and j - i <= 1]
+    check(len(pairs) == 1, "Figure 2 must follow Table 2")
+    index, figure = pairs[0]
+    graph = pages[index][:figure.start()].replace("−", "-")
+    printed = [" ".join(line.split()) for line in graph.splitlines()
+               if "Mean change" in line or re.search(r"\([a-f]\)", line)]
+    rows, _ = summaries()
+    expected = []
+    for prefix, site, letters in (("", "Xiehe validation", "abc"),
+                                  ("external_", "Four-site mean", "def")):
+        titles, changes = [], []
+        for letter, metric in zip(letters, ("F1", "AUROC", "AP")):
+            titles.append(f"({letter}) {site} · {metric}")
+            key = prefix + metric.lower()
+            deltas = [row[key] - row["baseline_" + key] for row in rows]
+            count = sum(d > 0 for d in deltas)
+            changes.append(f"Mean change {100*mean(deltas):+.2f} pp · {count}/{len(rows)} improved")
+        expected.extend((" ".join(titles), " ".join(changes)))
+    check(printed == expected, ("Figure 2 panels, mean changes and gain counts", printed, expected))
+    print("Verified six paired mean changes and counts of improved configurations in Figure 2.")
+
+
 def verify_profiles(pages: list[str]) -> None:
     """Check the overview and both detail pages against the underlying Table 2 records."""
     rows, hospitals = summaries()
@@ -249,12 +277,12 @@ def verify_profiles(pages: list[str]) -> None:
 
     examples = ["cpubone_b2", "efficientvim_m1", "medgnn", "elm",
                 "cbramod", "brainpro", "labram", "leaf_instruct"]
-    overview = verify_graph(5, examples, (4, 4))
+    overview = verify_graph(6, examples, (4, 4))
     titles = [f"({letter}) {by_model[m]['label']}" for letter, m in zip("abcdefgh", examples)]
     lines = [" ".join(line.split()) for line in overview.splitlines() if re.search(r"\([a-h]\)", line)]
-    check(lines == [" ".join(titles[:4]), " ".join(titles[4:])], "Figure 5 panel rows")
+    check(lines == [" ".join(titles[:4]), " ".join(titles[4:])], "Figure 6 panel rows")
 
-    layouts = {10: (vision, probes, (2, 4, 3, 3)), 11: (scratch, finetune, (4, 3, 4, 3))}
+    layouts = {11: (vision, probes, (2, 4, 3, 3)), 12: (scratch, finetune, (4, 3, 4, 3))}
     for number, (first, second, widths) in layouts.items():
         names = first + second
         graph = verify_graph(number, names, widths)
@@ -292,7 +320,7 @@ def verify_public(pages: list[str]) -> None:
              9: ("rankrows",), 10: ("profilerows",)}
     captions = list(re.finditer(r"^\s*Table (\d+)\. ", text, re.M))
     check([int(m[1]) for m in captions] == list(range(1, 17)), "table numbering")
-    check(re.findall(r"^\s*Figure (\d+)\. ", text, re.M) == [str(i) for i in range(1, 12)],
+    check(re.findall(r"^\s*Figure (\d+)\. ", text, re.M) == [str(i) for i in range(1, 13)],
           "figure inventory")
     count = 0
     for index, keys in names.items():
@@ -326,13 +354,14 @@ def main() -> None:
                                               "await author review", "tab:source")), "draft markup")
     verify_full_panels(pages)
     verify_tuned(pages)
+    verify_violin(pages)
     verify_profiles(pages)
     verify_public(pages)
     verify_fonts()
     verify_followup(pages)
     verify_refits(pages)
     verify_precision_pages(pages)
-    print(f"Verified {len(pages)} pages and eleven figures with embedded Times New Roman.")
+    print(f"Verified {len(pages)} pages and twelve figures with embedded Times New Roman.")
 
 
 if __name__ == "__main__":

@@ -10,18 +10,19 @@
 |---|---|
 | [Table 1](main.pdf#page=3) | Public F1, AUROC and AP, four matched refits and all 39 original configurations at Xiehe and across external sites |
 | [Table 2](main.pdf#page=4) | [Model-specific tuning](../results/tuning) for 26 Table 1C configurations, with five-seed Xiehe and four-site F1 changes |
+| [Figure 2](main.pdf#page=4) | [Paired violin plots](tuning_violin.pdf) of F1, AUROC and AP for all 26 Table 2 configurations at Xiehe and across four external hospitals · [Editable SVG](tuning_violin.svg) · [Code](../tools/tuning_violin.py) |
 | [Table 3](main.pdf#page=6) | Public timing interactions and per-hospital F1 and AUROC for matched refits and the same 39 configurations |
-| [Figure 1](direct_overview.pdf) and [Figure 2](direct_interactions.pdf) | Public timing controls and between-model contrasts |
-| [Figure 3](direct_learning.pdf) | Validation AP by training progress |
-| [Table 4](main.pdf#page=8) and [Figure 4](direct_sites.pdf) | Frozen public classifiers evaluated at five hospitals |
+| [Figure 1](direct_overview.pdf) and [Figure 3](direct_interactions.pdf) | Public timing controls and between-model contrasts |
+| [Figure 4](direct_learning.pdf) | Validation AP by training progress |
+| [Table 4](main.pdf#page=8) and [Figure 5](direct_sites.pdf) | Frozen public classifiers evaluated at five hospitals |
 | [Table 5](main.pdf#page=8) | CHB-MIT follow-up preserving the three reference constraints |
-| [Figure 5](main.pdf#page=9) | [Five-hospital F1 profiles](tuning_profiles.pdf) for eight Table 2 configurations before and after tuning · [Editable SVG](tuning_profiles.svg) · [Code](../tools/tuning_figure.py) |
+| [Figure 6](main.pdf#page=9) | [Five-hospital F1 profiles](tuning_profiles.pdf) for eight Table 2 configurations before and after tuning · [Editable SVG](tuning_profiles.svg) · [Code](../tools/tuning_figure.py) |
 | [Appendices A–C](main.pdf#page=13) | Public data splits, model estimates, score displacement, sampling and transfer |
 | [Appendices D–E](main.pdf#page=16) | Hospital audit, matched Xiehe refits, precision and learning-rate controls |
 | [Appendix F](main.pdf#page=20) | Original hospital study, adapters, numerical failures and class imbalance |
 | [Appendix G](main.pdf#page=21) | All five seeds for every configuration by hospital, with [F1](all_f1.pdf) and [AUROC](all_auroc.pdf) |
-| [Appendix H, Figure 10](main.pdf#page=23) | [2 ImageNet backbones and 10 frozen probes](tuning_profiles_vision_probes.pdf) · [Editable SVG](tuning_profiles_vision_probes.svg) |
-| [Appendix H, Figure 11](main.pdf#page=24) | [7 classifiers trained from scratch and 7 fine-tuned EEG encoders](tuning_profiles_scratch_finetune.pdf) · [Editable SVG](tuning_profiles_scratch_finetune.svg) |
+| [Appendix H, Figure 11](main.pdf#page=23) | Tuning protocol and [2 ImageNet backbones and 10 frozen probes](tuning_profiles_vision_probes.pdf) · [Editable SVG](tuning_profiles_vision_probes.svg) |
+| [Appendix H, Figure 12](main.pdf#page=24) | Five-seed evaluation and [7 classifiers trained from scratch and 7 fine-tuned EEG encoders](tuning_profiles_scratch_finetune.pdf) · [Editable SVG](tuning_profiles_scratch_finetune.svg) |
 
 [Browse the original models and their scores](../results/transfer/tables.md). The 195 original training runs appear in panel C of Tables 1 and 3. Differences in storage precision and preprocessing limit their interpretation. The public timing comparison and the four matched refits occupy panels A and B respectively.
 

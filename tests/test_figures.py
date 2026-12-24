@@ -13,6 +13,7 @@ from timing_overview import traces
 from transfer import FIVE, SITES, read
 from tuning import load
 from tuning_figure import AXES as TUNING_AXES, GROUPS, PANELS, profiles as tuning_profiles
+from tuning_violin import paired_scores
 
 
 class FigureTests(unittest.TestCase):
@@ -82,16 +83,33 @@ class FigureTests(unittest.TestCase):
                     self.assertAlmostEqual(delta, 100 * expected, places=6)
 
     @staticmethod
-    def tuning_seed_scores() -> tuple[dict, dict]:
+    def tuning_seed_scores(metric: str = "f1") -> tuple[dict, dict]:
+        source_key = "xiehe_ap" if metric == "ap" else f"source_{metric}"
+        site_key = "auprc" if metric == "ap" else metric
         baseline = {}
         for r in read("external"):
             if r["view"] == "record":
                 m, seed = r["model"], int(r["seed"])
-                baseline[m, "xiehe", seed] = float(r["source_f1"])
-                baseline[m, r["site"], seed] = float(r["f1"])
-        fitted = {(r["model"], r["site"], int(r["seed"])): float(r["f1"])
+                baseline[m, "xiehe", seed] = float(r[source_key])
+                baseline[m, r["site"], seed] = float(r[site_key])
+        fitted = {(r["model"], r["site"], int(r["seed"])): float(r[metric])
                   for r in load("confirmation")}
         return baseline, fitted
+
+    def test_violin_pairs_against_seed_records(self) -> None:
+        scores = paired_scores()
+        self.assertEqual(scores.shape, (2, 3, 26, 2))
+        models = [r["model"] for r in load("table2")]
+        for j, metric in enumerate(("f1", "auroc", "ap")):
+            records = self.tuning_seed_scores(metric)
+            for i, sites in enumerate((("xiehe",), SITES)):
+                with self.subTest(metric=metric, sites=sites):
+                    expected = [[100 * mean(r[m, h, s] for h in sites for s in FIVE)
+                                 for r in records] for m in models]
+                    np.testing.assert_allclose(scores[i, j], expected, atol=1e-6, rtol=0)
+        change = scores[..., 1] - scores[..., 0]
+        np.testing.assert_array_equal((change > 0).sum(axis=2), [[24, 24, 24], [22, 23, 24]])
+        self.assertEqual(np.count_nonzero((change[1] > 0).all(axis=0)), 21)
 
     def test_tuning_spokes_against_seed_records(self) -> None:
         baseline, fitted = self.tuning_seed_scores()

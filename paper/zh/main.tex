@@ -121,16 +121,40 @@ $D$ 为负，表示 CNN 的平均优势缩小或劣势扩大。我们对每类�
 \section{逐模型调参前后各医院的 F1}\label{app:tuningprofiles}
 \begin{minipage}{\linewidth}
 \centering
-\includegraphics[width=.99\linewidth]{tuning_profiles_vision_probes.pdf}
+\includegraphics[width=.90\linewidth]{tuning_profiles_vision_probes.pdf}
 \captionof{figure}{\textbf{图像预训练骨干网络与冻结编码器的线性探针。}每个顶点为五个种子的阳性类 F1 均值。院名下方为调参后相对统一训练的变化量（百分点）。模型名下方依次为四院等权平均变化量和 F1 提高的外院数，均不含协和。各组标题右侧统计四院均值提高和四家外院均提高的配置数。}
 \label{fig:visionprobes}
+\end{minipage}
+\par\medskip
+\begin{minipage}{\linewidth}
+\small
+\textbf{\color{tealink}表~\ref{tab:tuned} 的调参方法。}
+沿用原有的数据划分、模型架构、预训练权重和适配方式。
+使用开发种子 17，对每个可训练的骨干网络比较五组设置，对每个冻结探针比较六组设置（共 140 次训练）。
+AdamW 采用 5\% 的学习率预热和余弦衰减，训练 30 或 36 轮。调整学习率、采样比、损失函数、正则化、有效批量大小（64--2,048）和每轮窗口数（24,576--131,072）。
+BioFormer、InvConv、MedGNN 和 Medformer 还对比了 1、16 和 64 倍的输入增益。先选取验证 AP 最高的检查点，再在 0.05 至 0.95 的 19 个阈值中选取最高 F1。按该 F1 对设置排序，同分时依次按 AP 和设置编号确定优先顺序。
 \end{minipage}
 
 \clearpage
 \begin{minipage}{\linewidth}
 \centering
-\includegraphics[width=.99\linewidth]{tuning_profiles_scratch_finetune.pdf}
-\captionof{figure}{\textbf{从头训练的分类器与微调的脑电编码器。}每个顶点为五个种子的阳性类 F1 均值。院名下方为调参后相对统一训练的变化量（百分点）。模型名下方依次为四院等权平均变化量和 F1 提高的外院数，均不含协和。各组标题右侧统计四院均值提高和四家外院均提高的配置数。微调的 LEAF-Pretrain 在西安的变化量保留三位小数，以显示方向。}
+\includegraphics[width=.90\linewidth]{tuning_profiles_scratch_finetune.pdf}
+\captionof{figure}{\textbf{从头训练的分类器与微调的脑电编码器。}图中符号和计数方式同图~\ref{fig:visionprobes}。微调的 LEAF-Pretrain 在西安的变化量保留三位小数，以显示方向。}
 \label{fig:scratchft}
+\end{minipage}
+\par\medskip
+\begin{minipage}{\linewidth}
+\small
+\textbf{\color{tealink}每项配置重新训练五次。}
+对每组选定的设置使用种子 0、1、2、3 和 42 训练（共 130 次），每次沿用相同的检查点和阈值选择规则。两者固定后，再在西安、齐鲁、天坛和赤峰评估。先在各个种子内对四家医院等权平均，再汇总五个种子的结果。外院得分未参与选择。
+
+\par\smallskip
+\textbf{\color{tealink}迁移到外院的表现。}
+CPUBone-B2、EfficientViM-M1 和微调后的 ELM 在协和的 F1 均突破 60，四院均值分别为 29.20、25.30 和 24.68。MedGNN 的外院提升最大（$+15.66$ 个百分点），其选定的输入增益为 $16\times$。两种 LEAF 模型的微调结果在协和与外院的 F1 均下降，冻结编码器后的线性探针则均有提升。
+
+\par\smallskip
+\textbf{\color{tealink}适用范围。}
+配置筛选、调参和结果报告均使用同一批 166,079 个验证窗口。重复使用可能高估在协和取得的提升。
+原始训练数据中精度与标签的关联仍然存在。各次训练的预算、验证频率和数值精度也存在差异。以上结果描述本次测试的参数设置，无法据此确定性能上限。
 \end{minipage}
 \end{document}
