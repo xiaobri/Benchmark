@@ -2,7 +2,7 @@
 
 [All 39 configurations](tables.md) · [Read the paper](../../paper/main.pdf) · [Verifier](../../tools/transfer.py)
 
-[Tables 1C and 2C](../../paper/main.pdf#page=3) include all 195 original runs. The [matched refits](../../FOLLOWUP.md) appear in panels B and the [public tasks](../direct/README.md) in panels A. The original runs used different input adapters and storage precision correlated with the training label. They are excluded from the timing estimates. The historical diagnostics below refer to the [earlier release](https://github.com/xiaobri/Benchmark/blob/73adacaa2d8b5ec2da86d90fce1ee0c5cfda286f/paper/main.pdf).
+[Tables 1C and 3C](../../paper/main.pdf#page=3) include all 195 original runs. The [matched refits](../../FOLLOWUP.md) appear in panels B and the [public tasks](../direct/README.md) in panels A. The original runs used different input adapters and storage precision correlated with the training label. They are excluded from the timing estimates. The historical diagnostics below refer to the [earlier release](https://github.com/xiaobri/Benchmark/blob/73adacaa2d8b5ec2da86d90fce1ee0c5cfda286f/paper/main.pdf).
 
 The historical release covers 39 configurations × 5 seeds × 4 external hospitals. All 780 evaluations contribute to three views of the same predictions. The public records contain aggregates. They exclude identifiers, window-level predictions, EEG, private manifests and model weights.
 

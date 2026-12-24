@@ -10,6 +10,7 @@ import unicodedata
 
 from direct_report import LABEL, MODELS, PANELS, tables, verify
 from transfer import FIVE, N_MODELS, ROOT, SITES, check, read
+from tuning import summaries
 
 
 def verify_followup(pages: list[str]) -> None:
@@ -28,7 +29,7 @@ def verify_followup(pages: list[str]) -> None:
 
 def verify_refits(pages: list[str]) -> None:
     text = "\n".join(pages)
-    table = text.split("Table 11.", 1)[1].split("Table 12.", 1)[0].replace("−", "-")
+    table = text.split("Table 12.", 1)[1].split("Table 13.", 1)[0].replace("−", "-")
     labels = {"densenet121":"DenseNet-121", "efficientnet_v2_s":"EfficientNetV2-S",
               "cbramod":"CBraMod", "brainpro":"BrainPro"}
     external = defaultdict(list)
@@ -52,15 +53,15 @@ def verify_refits(pages: list[str]) -> None:
                 delta = f"{values[0]-metrics['Original'][0]:+.2f}"
             tag = ["All","five"] if len(seeds)==5 else ["Seed","0"]
             wanted.append([label,title,*tag,*[f"{x:.2f}" for x in values],delta])
-    check(rows == wanted, ("Table 11",rows,wanted))
+    check(rows == wanted, ("Table 12",rows,wanted))
 
 
 def verify_precision_pages(pages: list[str]) -> None:
     """Independently check the rendered precision estimates, learning peaks and SDs."""
     a = next(p for p in pages if "Figure 5. External F1" in p)
     b = next(p for p in pages if "Figure 6. Validation trajectories" in p)
-    check("Figure 5." in a and "Table 13." in a and
-          "Figure 6." in b and "Table 14." in b, "precision pages")
+    check("Figure 5." in a and "Table 14." in a and
+          "Figure 6." in b and "Table 15." in b, "precision pages")
     names = {"DenseNet-121": "densenet121", "EfficientNetV2-S": "efficientnet_v2_s",
              "CBraMod": "cbramod", "BrainPro": "brainpro"}
     intervals = {(r["site"], r["model"], r["comparator"], r["effect"]): r
@@ -70,13 +71,13 @@ def verify_precision_pages(pages: list[str]) -> None:
                 for m in ("efficientnet_v2_s", "densenet121")]
     check(re.findall(r"[+-]\d+\.\d{2}", a.split("Figure 5.")[0])==expected,
           "Figure 5 paired gaps")
-    body = a.split("Table 13.")[1].split("What moved")[0]
+    body = a.split("Table 14.")[1].split("What moved")[0]
     for label, model in names.items():
         line = next(line for line in body.splitlines() if line.strip().startswith(label+" "))
         values = [float(intervals["macro4", model, "", k][field])
                   for k in ("scores", "cutoff", "total") for field in ("estimate", "p025", "p975")]
         check(re.findall(r"-?\d+\.\d{2}", line)==[f"{x:.2f}" for x in values],
-              ("Table 13",label))
+              ("Table 14",label))
     groups = defaultdict(list)
     for r in read("refit_curves"):
         if r["arm"]=="schedule" and int(r["seed"])==0:
@@ -100,7 +101,7 @@ def verify_precision_pages(pages: list[str]) -> None:
     results = {(r["model"],r["contrast"],int(r["n"]),r["metric"]):r
                for r in read("refit_pairs") if int(r["n"])>1}
     count = 0
-    for line in b.split("Table 14.")[1].splitlines():
+    for line in b.split("Table 15.")[1].splitlines():
         if line.count("±")!=3:
             continue
         prefix = " ".join(line.split()).split(" ± ")[0].split()
@@ -109,9 +110,9 @@ def verify_precision_pages(pages: list[str]) -> None:
         for metric in ("f1","auroc","ap"):
             row = results.pop((model,contrasts[label],n,metric))
             values.extend((f"{float(row['delta']):+.2f}", f"{float(row['paired_sd']):.2f}"))
-        check(re.findall(r"[+-]?\d+\.\d{2}",line)==values, ("Table 14",model,label))
+        check(re.findall(r"[+-]?\d+\.\d{2}",line)==values, ("Table 15",model,label))
         count += 1
-    check(count and not results,"Table 14 coverage")
+    check(count and not results,"Table 15 coverage")
     print(f"Verified 20 refit gaps, 4 selected AP peaks, 36 decomposition values and {count} paired rows.")
 
 
@@ -159,7 +160,7 @@ def verify_full_panels(pages: list[str]) -> None:
 
     ordered = sorted(models, key=sort_key)
     count = 0
-    for i, width in ((1, 5), (2, 8)):
+    for block, (i, width) in enumerate(((1, 5), (3, 8))):
         page = next(p for p in pages if re.search(rf"^Table {i}\. ", p, re.M))
         page = "\n".join(" ".join(t.split()) for t in page.splitlines())
         match = re.search(r"^A Public tasks.*^B Matched Xiehe refits.*^C Original Xiehe study "
@@ -172,12 +173,31 @@ def verify_full_panels(pages: list[str]) -> None:
         for meta, line in zip(ordered, rows):
             check(line.startswith(meta["label"] + " ") and line.count("±") == width,
                   ("label or SD count", i, meta["model"], line))
-            vals = expected[meta["model"]][i-1]
+            vals = expected[meta["model"]][block]
             wanted = [f"{100*v:.2f}" for trial in vals for v in (mean(trial), stdev(trial))]
             check(re.findall(r"\d+\.\d{2}", line) == wanted, (i, meta["model"]))
             count += len(wanted)
     check(count == 1014, "original means and SDs")
     print(f"Verified all 39 original configurations in both tables and {count} means and SDs.")
+
+
+def verify_tuned(pages: list[str]) -> None:
+    """Check the printed Table 2 against the original and retuned aggregate records."""
+    page = next(p for p in pages if re.search(r"^Table 2\. ", p, re.M))
+    lines = [" ".join(line.split()) for line in page.splitlines() if "±" in line]
+    rows, _ = summaries()
+    check(len(lines) == len(rows) == 26, "tuning roster")
+    for row, line in zip(rows, lines):
+        check(line.startswith(f"{row['label']} {row['year']} "), ("tuned label", row["model"]))
+        expected = []
+        for prefix in ("", "external_"):
+            f1 = prefix + "f1"
+            for key in ("baseline_" + f1, f1, f1 + "_sd"):
+                expected.append(f"{100 * row[key]:.2f}")
+            expected.append(f"{row['delta_' + f1 + '_pp']:+.2f}")
+            expected.extend(f"{100 * row[prefix + k]:.2f}" for k in ("auroc", "ap"))
+        check(re.findall(r"[+-]?\d+\.\d{2}", line) == expected, ("Table 2", row["model"], line))
+    print("Verified all 26 tuned configurations and 312 Table 2 values.")
 
 
 def verify_public(pages: list[str]) -> None:
@@ -197,16 +217,16 @@ def verify_public(pages: list[str]) -> None:
         check(cells == expected, (name, "Figure 1", cells, expected))
     text = "\n".join(pages)
     direct = tables(summary, estimates)
-    names = {1: ("publicfirst", "publicsecond", "matchedsource"), 2: ("effectrows", "matchedrows"),
-             3: ("externalrows",), 4: ("componentrows",), 6: ("shiftrows",), 7: ("checkrows",),
-             8: ("rankrows",), 9: ("profilerows",)}
+    names = {1: ("publicfirst", "publicsecond", "matchedsource"), 3: ("effectrows", "matchedrows"),
+             4: ("externalrows",), 5: ("componentrows",), 7: ("shiftrows",), 8: ("checkrows",),
+             9: ("rankrows",), 10: ("profilerows",)}
     captions = list(re.finditer(r"^\s*Table (\d+)\. ", text, re.M))
-    check([int(m[1]) for m in captions] == list(range(1, 16)), "table numbering")
+    check([int(m[1]) for m in captions] == list(range(1, 17)), "table numbering")
     check(re.findall(r"^\s*Figure (\d+)\. ", text, re.M) == list("12345678"), "figure inventory")
     count = 0
     for index, keys in names.items():
         body = text[captions[index-1].end():captions[index].start()]
-        if index in (1, 2):
+        if index in (1, 3):
             body = re.split(r"^C\s+Original Xiehe study", body, flags=re.M)[0]
         lines = iter(" ".join(t.split()) for t in body.splitlines())
         for key, row in ((k, r) for k in keys for r in direct[k]):
@@ -234,6 +254,7 @@ def main() -> None:
     check(all(x not in text.lower() for x in ("??", "tbd", "before submission",
                                               "await author review", "tab:source")), "draft markup")
     verify_full_panels(pages)
+    verify_tuned(pages)
     verify_public(pages)
     verify_fonts()
     verify_followup(pages)

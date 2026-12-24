@@ -92,7 +92,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6 ./scripts/run_public.sh
 | CHB-MIT | 4–5 per fold | 4–5 per fold | 13–15 per fold | 144 | 100 |
 | Screened vEpiSet-47, optional | 9 | 9 | 29 | 512 | 20 |
 
-Subject groups are stratified by positive counts, with seeded random tie breaks and a fixed alternating allocation across five groups. For each test fold the next group validates the model. Both vEpiSet fits test only group 0. Kural and CHB-MIT rotate through all groups. Table 5 in the paper reports the group sizes.
+Subject groups are stratified by positive counts, with seeded random tie breaks and a fixed alternating allocation across five groups. For each test fold the next group validates the model. Both vEpiSet fits test only group 0. Kural and CHB-MIT rotate through all groups. Table 6 in the paper reports the group sizes.
 
 All four classifiers fine-tune their active backbones. Every fit uses common 19 × 800 input tensors, batch size 16 with eight examples per label, binary cross entropy, AdamW at 0.0001 and weight decay 0.01. We apply a 0.1–75 Hz bandpass and a local mains notch, resample to 200 Hz, center each channel, and scale each window to joint RMS 0.2. The notch is 60 Hz for CHB-MIT and 50 Hz otherwise. The four validation checks use AP to select the model and validation F1 to choose its cutoff. Ties favor the earliest check and smallest cutoff. No test threshold is fitted.
 
@@ -132,10 +132,11 @@ python tools/direct_ranks.py "$WORK" "$FULL" "$BASE/extended/ranks.csv" --panels
 
 ## 7. Build and check the paper from the released summaries
 
-This step needs no patient files or GPU. Install Tectonic, Poppler and licensed Times New Roman regular and bold fonts. If the fonts are outside the system font search path, set `TNR_FONT_DIR` to the directory containing them. The optional graphics command redraws the four main figures. The two control graphics and two full-model distribution plots are included. The transfer script rebuilds panel C for all 39 configurations. The direct report script rebuilds the public results and matched refits in panels A and B.
+This step needs no patient files or GPU. Install Tectonic, Poppler and licensed Times New Roman regular and bold fonts. If the fonts are outside the system font search path, set `TNR_FONT_DIR` to the directory containing them. The optional graphics command redraws the four main figures. The two control graphics and two full-model distribution plots are included. The transfer script rebuilds panel C for all 39 configurations. The direct report script rebuilds the public results and matched refits in panels A and B. The [tuning script](tools/tuning.py) rebuilds Table 2 from the [released hospital summaries](results/tuning).
 
 ```bash
 python tools/transfer.py --write
+python tools/tuning.py --write
 python tools/direct_report.py --write
 python tools/direct_figures.py
 (cd paper && tectonic main.tex)

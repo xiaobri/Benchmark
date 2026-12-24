@@ -1,6 +1,6 @@
 # Controlled follow-up on four classifiers
 
-[Tables 1B and 2B](paper/main.pdf#page=3) present the common-input arm. Appendix E describes 154 separate fits on the restricted Xiehe validation split. These experiments vary precision, initialization, input processing, channel order and optimization. The primary study [trains on public data](DIRECT.md) and freezes those classifiers for hospital transfer. The two studies use different source data and never share fitted weights.
+[Tables 1B and 3B](paper/main.pdf#page=3) present the common-input arm. Appendix E describes 154 separate fits on the restricted Xiehe validation split. These experiments vary precision, initialization, input processing, channel order and optimization. The primary study [trains on public data](DIRECT.md) and freezes those classifiers for hospital transfer. The two studies use different source data and never share fitted weights.
 
 [Validation curves](results/transfer/refit_curves.csv) · [Four-site results](results/transfer/refit_transfer.csv) · [Within-seed changes](results/transfer/refit_pairs.csv)
 
@@ -29,7 +29,7 @@ We cross-applied the two validation-selected cutoffs to each pair of trained sco
 
 We resampled entire recording directories 10,000 times within each hospital using the same draws across all fits, seeds and cutoffs. The four-site mean uses equal hospital weights in every draw. Dropping one of the 225 directories at a time never reduced the two rounded CNN leads below 12.88 and 10.41 points, respectively, to two decimal places. These exploratory intervals condition on the fitted checkpoints. They omit uncertainty about new hospitals, unidentified patients and repeated model selection.
 
-[Crossed cutoff counts](results/transfer/precision_cutoffs.csv) · [Intervals and deletion checks](results/transfer/precision_recordings.csv) · [Hospital training controls](paper/main.pdf#page=16)
+[Crossed cutoff counts](results/transfer/precision_cutoffs.csv) · [Intervals and deletion checks](results/transfer/precision_recordings.csv) · [Hospital training controls](paper/main.pdf#page=17)
 
 ## Learning-rate screen
 

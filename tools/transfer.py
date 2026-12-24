@@ -206,7 +206,7 @@ def typeset(models: dict, selected: dict, means: dict) -> dict:
     order = sorted(models, key=lambda m: (families.index(models[m]["family"]), -first[m][2][0]))
     files = {}
     doc = ["# All 39 hospital configurations", "",
-           "[Tables 1C and 2C](../../paper/main.pdf) report all 195 original fits. "
+           "[Tables 1C and 3C](../../paper/main.pdf) report all 195 original fits. "
            "A precision cue correlated with the training label and model-specific preprocessing "
            "limit comparisons. The ranks below describe these runs only. The [public study]"
            "(../direct/README.md) and the [matched refits](../../FOLLOWUP.md) use separate models.", "",

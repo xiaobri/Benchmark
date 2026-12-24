@@ -1,0 +1,39 @@
+\input{tuning_rows}
+\begin{table*}[p]
+\centering
+\caption{\textbf{How much does model-specific tuning change hospital F1?}
+We retuned all 26 configurations with a cited publication year after 2023 and mean Xiehe validation F1 below 60\% in Table~\ref{tab:source}C.
+Base and Tuned give mean positive-class F1 in percent. $\Delta$ is the change in percentage points before rounding.
+We report sample SDs for tuned F1 and means for tuned AUROC and AP.}
+\label{tab:tuned}
+\footnotesize
+\setlength{\tabcolsep}{1.4pt}
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lr@{\hskip 9pt}rrrrr@{\hskip 10pt}rrrrr@{}}
+\toprule
+& & \multicolumn{5}{c}{\textbf{Xiehe validation}} & \multicolumn{5}{c}{\textbf{Four-site mean}}\\
+\cmidrule(r){3-7}\cmidrule(l){8-12}
+Configuration & Year & Base & Tuned & $\Delta$ & AUROC & AP & Base & Tuned & $\Delta$ & AUROC & AP\\
+\midrule
+\tuningrows
+\bottomrule
+\end{tabular*}
+\par\medskip
+\begin{minipage}{\textwidth}
+\small
+\textbf{\color{tealink}Selection at Xiehe.}
+We kept the original split, architectures, pretrained weights and adaptation modes.
+With development seed 17, we compared five settings per trainable backbone and six per frozen probe (140 fits).
+AdamW used a 5\% warmup and cosine decay over 30 or 36 epochs. We varied learning rate, sampling ratio, loss, regularization, effective batch size (64--2,048) and windows per epoch (24,576--131,072).
+BioFormer, InvConv, MedGNN and Medformer also tested input gains of 1, 16 and 64. We selected the checkpoint with the highest validation AP, then chose the best F1 across 19 thresholds from 0.05 to 0.95. We ranked settings by this F1, breaking ties by AP and then setting ID.
+
+\par\smallskip
+\textbf{\color{tealink}Five fresh fits per configuration.}
+We trained each selected setting with seeds 0, 1, 2, 3 and 42 (130 fits), applying the same checkpoint and threshold rules to each fit. We froze both choices before scoring Xi'an, Qilu, Tiantan and Chifeng. We averaged the four hospitals equally within each seed, then summarized the five seeds. No external score entered selection.
+
+\par\smallskip
+\textbf{\color{tealink}Scope.}
+The same 166,079 validation windows informed eligibility, tuning and reporting. Reuse can inflate Xiehe gains.
+The original label-correlated training precision remains. Training budgets, validation frequency and numerical precision also differ across runs. These results describe the settings tested and do not identify a performance ceiling.
+\end{minipage}
+\end{table*}

@@ -49,7 +49,7 @@ We compare two interventions on the same held-out windows (Figure~\ref{fig:overv
 A useful distinction follows. A model can lose more under the intervention and still outperform its comparator. A reversal requires an initial lead smaller than the loss of that lead. We measure these two outcomes separately.
 
 \paragraph{Which models are compared?}
-Tables~\ref{tab:source} and~\ref{tab:transfer} separate three experiments. Panel A tests relative timing on public tasks. Panel B repeats hospital training with matched inputs for EfficientNetV2-S, DenseNet-121, CBraMod and BrainPro. Panel C reports the original 39 hospital configurations, including frozen probes. Only the four models in A enter our timing contrast.
+Tables~\ref{tab:source} and~\ref{tab:transfer} separate three experiments. Panel A tests relative timing on public tasks. Panel B repeats hospital training with matched inputs for EfficientNetV2-S, DenseNet-121, CBraMod and BrainPro. Panel C reports the original 39 hospital configurations, including frozen probes. Only A enters our timing contrast. Table~\ref{tab:tuned} examines how tuning changes the results for 26 configurations in C.
 
 \section{Related Work}
 \paragraph{Comparison across EEG datasets.}
@@ -83,6 +83,7 @@ EfficientNetV2-S and DenseNet-121 start from ImageNet weights \citep{effnet,dens
 We use seeds 0, 1, 2, 3 and 42. Kural and CHB-MIT use five subject folds, with three groups training, one selecting and one testing each time. We evaluate all test folds once per seed. Each vEpiSet experiment uses one fixed subject split. Together these yield 240 fits. We retain the checkpoint with the highest validation average precision (AP) and select a validation F1 threshold. After partitioning, test labels enter only the evaluation. We average scores across folds after computing metrics separately, avoiding cross-fold comparisons of predictions from different heads.
 
 \input{source_table}
+\input{tuning_table}
 
 \section{A Paired Test of Relative Timing}\label{sec:estimand}
 For window $i$ and channel $c$, draw $u_{ic}$ uniformly from 1 through 199. One unit is four samples (20 ms). For a circular rotation $R(x,u)$ of a trace $x$ by $4u$ samples, we compare

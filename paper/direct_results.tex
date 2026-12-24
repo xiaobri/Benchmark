@@ -97,6 +97,9 @@ Reconstructing channels from bipolar differences forces a zero sum in each of th
 \paragraph{What do the other models tell us?}
 The original study includes 11 vision backbones, 11 classifiers trained from scratch, seven fine-tuned EEG encoders and ten frozen probes (Tables~\ref{tab:source}C and~\ref{tab:transfer}C). Adaptation matters. CBraMod reaches 21.47 four-site F1 after fine-tuning and 7.78 with a frozen encoder. Across six encoders with matched normalization, the corresponding differences range from 3.88 to 13.69 points. REVE also changes normalization between these settings (Appendix~\ref{app:inputs}).
 
+\paragraph{Do tuning gains transfer?}
+Among the 26 configurations in Table~\ref{tab:tuned}, F1 rose for 24 at Xiehe and 22 across the four hospitals. The respective mean changes were $+6.44$ and $+2.65$ points. CPUBone-B2, EfficientViM-M1 and fine-tuned ELM crossed 60 at Xiehe. Their four-site means reached 29.20, 25.30 and 24.68. MedGNN gained the most externally ($+15.66$), with a selected input gain of $16\times$. Both LEAF variants lost F1 at Xiehe and externally after fine-tuning, while their frozen probes improved.
+
 \paragraph{Why keep the protocols separate?}
 At Xiehe, 98.81\% of training positives and no negatives use float32. Preprocessing varies by model. In the original study DenseNet-121 leads EfficientNetV2-S by 3.89 external F1 points. With all inputs rounded to float16 before filtering, common preprocessing and restricted validation, EfficientNetV2-S leads by 2.71 (Tables~\ref{tab:source}B and~\ref{tab:transfer}B). Multiple changes separate these estimates. Within the controlled experiment alone, rounding reduces the EfficientNetV2-S lead over CBraMod from 16.60 to 15.22 points (Appendix~\ref{app:refits}).
 
