@@ -20,9 +20,9 @@ Three configurations crossed 60% on Xiehe validation. Each pair below compares t
 
 MedGNN gained the most externally (+15.66 points). Its selected setting also scaled the inputs by 16. Both fine-tuned LEAF variants declined on both measures. Repeated selection on the same Xiehe validation windows can inflate those scores. We fixed each checkpoint and threshold before evaluating the four other hospitals.
 
-[Figure 5](paper/tuning_profiles.pdf) compares mean F1 before and after tuning for each of the four model families. The four-site mean rose by 1.07 to 5.54 points across families. Of the 22 configurations with a higher external mean F1, **11 improved at all four sites**. [Appendix H](paper/main.pdf#page=23) reports the changes at each hospital for all 26 configurations. Fine-tuned LaBraM gained at three sites, but a 7.80-point drop at Tiantan lowered its four-site mean by 0.50 points.
+Of the 22 configurations with a higher external mean F1, **11 improved at all four sites**. [Figure 5](paper/tuning_profiles.pdf) shows eight examples. All four models in the top row improved at every external site. In the bottom row, fine-tuned LaBraM gained at three sites, but a 7.80-point drop at Tiantan lowered its four-site mean by 0.50 points. [Appendix H](paper/main.pdf#page=23) reports the changes at each hospital for all 26 configurations.
 
-[![Four radar charts compare mean F1 at five hospitals before and after tuning. Each chart averages the configurations in one family.](paper/tuning_profiles.png)](paper/tuning_profiles.pdf)
+[![Eight radar charts compare five-seed mean F1 at five hospitals before and after tuning. The top row shows gains at all four external sites. The bottom row shows mixed results or declines.](paper/tuning_profiles.png)](paper/tuning_profiles.pdf)
 
 [All 26 comparisons and methods](results/tuning) · [140 candidate fits](results/tuning/search.csv) · [Selected settings](results/tuning/table2.csv) · [Per-hospital scores](results/tuning/sites.csv)
 

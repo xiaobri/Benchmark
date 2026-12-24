@@ -6,7 +6,9 @@ We revisited the 26 configurations in Table 1C with a cited publication year aft
 
 ## Five-hospital profiles
 
-[Figure 5](../../paper/tuning_profiles.pdf) compares four model families. At each hospital we average each configuration's F1 over five seeds, then give every configuration in the family equal weight. The four-site mean excludes Xiehe, shown on the top axis. Changes use unrounded scores. [Appendix H](../../paper/main.pdf#page=23) gives the five hospital changes for each of the 26 configurations.
+[Figure 5](../../paper/tuning_profiles.pdf) shows eight examples. The top row shows gains at all four external sites. The bottom row shows a mix of gains and losses for three models and losses at every site for LEAF-Instruct. [Appendix H](../../paper/main.pdf#page=23) shows all 26 configurations.
+
+The table below gives each configuration equal weight within its family. We average F1 over five seeds at each hospital. The four-site mean excludes Xiehe, shown on the top axis. Changes use unrounded scores.
 
 | Configuration family | Four-site F1 (%) before → after | Change (pp) | Higher four-site mean | Higher at all four | Individual profiles |
 |---|---:|---:|---:|---:|---|

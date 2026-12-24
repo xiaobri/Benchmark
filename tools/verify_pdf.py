@@ -218,61 +218,24 @@ def verify_profiles(pages: list[str]) -> None:
     labels = {re.escape(r["label"]) for r in rows}
     model_pattern = re.compile(r"(?<!\S)(?:" + "|".join(sorted(labels)) + r")(?!\S)")
 
-    def graph_text(number: int, names: list[str]) -> str:
+    def verify_graph(number: int, names: list[str], widths: tuple[int, ...]) -> str:
         caption = re.compile(rf"^\s*(?:Figure|图)\s*{number}\.", re.M)
         graphs = [caption.split(p, maxsplit=1)[0] for p in pages if caption.search(p)]
         check(len(graphs) == 1, (number, "profile caption"))
         graph = graphs[0].replace("’", "'").replace("−", "-")
         check(model_pattern.findall(graph) == [by_model[m]["label"] for m in names],
               (number, "configuration order"))
-        return graph
-
-    # Poppler reads each row from top to bottom and each pair of spokes from left to right.
-    def site_labels(width: int) -> list[str]:
-        return ["Xiehe (val.)"] * width + ["Chifeng", "Xi'an"] * width + ["Tiantan", "Qilu"] * width
-
-    site_pattern = re.compile(r"Xiehe \(val\.\)|Chifeng|Xi'an|Tiantan|Qilu")
-    pairs = (("chifeng", "xian"), ("tiantan", "qilu"))
-    graph = graph_text(5, [])
-    groups = (vision, probes, scratch, finetune)
-    headings = ("ImageNet backbones", "Frozen encoders with linear probes",
-                "Classifiers trained from scratch", "Fine-tuned EEG encoders")
-    titles = [f"{title} (n = {len(group)})" for title, group in zip(headings, groups)]
-    lines = [" ".join(line.split()) for line in graph.splitlines() if "(n =" in line]
-    check(lines == [" ".join(titles[:2]), " ".join(titles[2:])], "Figure 5 family headings")
-    check(site_pattern.findall(graph) == site_labels(2) * 2, "Figure 5 hospital order")
-    values = []
-    for row in (groups[:2], groups[2:]):
-        for group in row:
-            values.append(f"{mean(by_model[m]['delta_f1_pp'] for m in group):+.2f}")
-        for pair in pairs:
-            for group in row:
-                values.extend(f"{mean(gains[m][h] for m in group):+.2f}" for h in pair)
-        for group in row:
-            for key in ("baseline_external_f1", "external_f1"):
-                values.append(f"{100 * mean(by_model[m][key] for m in group):.2f}")
-            values.append(f"{mean(by_model[m]['delta_external_f1_pp'] for m in group):+.2f}")
-    check(re.findall(r"[+-]?\d+\.\d+", graph) == values, "Figure 5 site changes and four-site means")
-
-    layouts = {10: (vision, probes, (2, 4, 3, 3)), 11: (scratch, finetune, (4, 3, 4, 3))}
-    for number, (first, second, widths) in layouts.items():
-        names = first + second
-        graph = graph_text(number, names)
-        expected_groups = []
-        for group in (first, second):
-            mean_up = sum(by_model[m]["delta_external_f1_pp"] > 0 for m in group)
-            all_up = sum(min(gains[m].values()) > 0 for m in group)
-            expected_groups.append((f"{mean_up}/{len(group)}", f"{all_up}/{len(group)}"))
-        printed_groups = re.findall(r"Higher four-site mean\s+(\d+/\d+).*Higher at all four\s+(\d+/\d+)",
-                                    graph)
-        check(printed_groups == expected_groups, (number, "family summaries"))
+        # Poppler reads each row from top to bottom, and each pair of spokes left to right.
+        pairs = (("chifeng", "xian"), ("tiantan", "qilu"))
+        site_pattern = re.compile(r"Xiehe \(val\.\)|Chifeng|Xi'an|Tiantan|Qilu")
         expected = []
         sites = []
         start = 0
         for width in widths:
             models = names[start:start + width]
             start += width
-            sites.extend(site_labels(width))
+            sites.extend(["Xiehe (val.)"] * width + ["Chifeng", "Xi'an"] * width
+                         + ["Tiantan", "Qilu"] * width)
             expected.extend(by_model[m]["delta_f1_pp"] for m in models)
             for pair in pairs:
                 expected.extend(gains[m][h] for m in models for h in pair)
@@ -282,8 +245,29 @@ def verify_profiles(pages: list[str]) -> None:
         check(re.findall(r"[+-]\d+\.\d+", graph) == printed, (number, "site and mean changes"))
         counts = [sum(x > 0 for x in gains[m].values()) for m in names]
         check(re.findall(r"(\d)/4 sites", graph) == list(map(str, counts)), (number, "site counts"))
-    print("Verified four family profiles and 26 appendix profiles, "
-          "including 150 hospital changes, 30 external changes and 26 site counts.")
+        return graph
+
+    examples = ["cpubone_b2", "efficientvim_m1", "medgnn", "elm",
+                "cbramod", "brainpro", "labram", "leaf_instruct"]
+    overview = verify_graph(5, examples, (4, 4))
+    titles = [f"({letter}) {by_model[m]['label']}" for letter, m in zip("abcdefgh", examples)]
+    lines = [" ".join(line.split()) for line in overview.splitlines() if re.search(r"\([a-h]\)", line)]
+    check(lines == [" ".join(titles[:4]), " ".join(titles[4:])], "Figure 5 panel rows")
+
+    layouts = {10: (vision, probes, (2, 4, 3, 3)), 11: (scratch, finetune, (4, 3, 4, 3))}
+    for number, (first, second, widths) in layouts.items():
+        names = first + second
+        graph = verify_graph(number, names, widths)
+        expected_groups = []
+        for group in (first, second):
+            mean_up = sum(by_model[m]["delta_external_f1_pp"] > 0 for m in group)
+            all_up = sum(min(gains[m].values()) > 0 for m in group)
+            expected_groups.append((f"{mean_up}/{len(group)}", f"{all_up}/{len(group)}"))
+        printed_groups = re.findall(r"Higher four-site mean\s+(\d+/\d+).*Higher at all four\s+(\d+/\d+)",
+                                    graph)
+        check(printed_groups == expected_groups, (number, "family summaries"))
+    print("Verified eight example profiles and 26 appendix profiles, "
+          "including 170 hospital changes, 34 external changes and 34 site counts.")
 
 
 def verify_public(pages: list[str]) -> None:

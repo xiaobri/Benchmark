@@ -15,7 +15,7 @@
 | [Figure 3](direct_learning.pdf) | Validation AP by training progress |
 | [Table 4](main.pdf#page=8) and [Figure 4](direct_sites.pdf) | Frozen public classifiers evaluated at five hospitals |
 | [Table 5](main.pdf#page=8) | CHB-MIT follow-up preserving the three reference constraints |
-| [Figure 5](main.pdf#page=9) | [Mean F1 at five hospitals](tuning_profiles.pdf) before and after tuning for each of four families, with equal weight per Table 2 configuration within each family · [Editable SVG](tuning_profiles.svg) · [Code](../tools/tuning_figure.py) |
+| [Figure 5](main.pdf#page=9) | [Five-hospital F1 profiles](tuning_profiles.pdf) for eight Table 2 configurations before and after tuning · [Editable SVG](tuning_profiles.svg) · [Code](../tools/tuning_figure.py) |
 | [Appendices A–C](main.pdf#page=13) | Public data splits, model estimates, score displacement, sampling and transfer |
 | [Appendices D–E](main.pdf#page=16) | Hospital audit, matched Xiehe refits, precision and learning-rate controls |
 | [Appendix F](main.pdf#page=20) | Original hospital study, adapters, numerical failures and class imbalance |
